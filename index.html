@@ -853,6 +853,40 @@ body.no-images .ms-head .thumb{ display:none !important; }
 .dl-main{ min-width:0; flex:1 1 auto; display:flex; flex-direction:column; gap:2px; }
 .dl-name{ font-weight:650; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .dl-sub{ font-size:12px; font-weight:600; }
+
+/* ===== CLEAN REFRESH v5.25.14 ===========================================
+   Wertige, ruhige Designsprache als STANDARD-Look (Linear/Vercel-Niveau):
+   kein Glas-Blur, kein animierter Aurora-Hintergrund, keine Verlaufs-Ränder,
+   kaum Schatten. Deckende Flächen, Haarlinien, klare Hierarchie. Die Palette
+   (Akzentfarben) bleibt unangetastet – nur die Behandlung wird ruhiger.
+   Vollständig reversibel: diesen Block entfernen stellt den alten Look her. */
+
+/* 1 · Ruhiger, flacher Hintergrund statt animierter Aurora + Grid + Vignette */
+.mesh{ display:none !important; }
+body::before, body::after{ content:none !important; }
+
+/* 2 · Weichzeichner generell aus (deckt alle Glas-Flächen ab) */
+.cell,.inv-card,.seg,.chip,.deal-tile,.deal-tile-actions .iconbtn,.btn-ghost,
+.tabbar,.topnav,.menu,.modal,.overlay,.nav-icon,.nav-profile,.field,
+.plat-trigger,.plat-menu,.ship-menu,.drop,#inv-bulkbar,.ms-head,.dl-row{
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+
+/* 3 · Deckende, ruhige Flächen (Dark bleibt dominant; Light behält Eigenlook) */
+.cell,.inv-card,.seg,.chip,#inv-bulkbar,.ms-head,.menu,.modal,.ship-menu,.plat-menu,.deal-tile{ background:var(--cell); }
+.field,.btn-ghost,.drop,.nav-icon,.nav-profile,.plat-trigger,.deal-tile-actions .iconbtn,.dl-row{ background:var(--cell-2); }
+.tabbar,.topnav{ background:var(--bg); }
+.overlay{ background:rgba(3,7,18,.78); }
+
+/* 4 · Haarlinien statt Verlaufs-Ränder, Schatten stark zurückgenommen */
+.cell::before, .inv-card::before{ content:none !important; }
+.cell{ border:1px solid var(--line); box-shadow:none; }
+.inv-card{ border:1px solid var(--line); box-shadow:none; }
+.deal-tile{ box-shadow:none; }
+/* schwebende Flächen behalten EINEN dezenten, ruhigen Schatten */
+.menu,.modal,.ship-menu,.plat-menu{ box-shadow:0 20px 50px -30px rgba(0,0,0,.6); border:1px solid var(--line); }
+
+/* 5 · Ruhigere Bewegung (keine Pop-/Fade-Spielereien auf Overlays) */
+.modal,.overlay{ animation:none; }
 </style>
 </head>
 
@@ -874,7 +908,7 @@ body.no-images .ms-head .thumb{ display:none !important; }
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.13</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.14</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -927,7 +961,7 @@ body.no-images .ms-head .thumb{ display:none !important; }
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.25.13</span>
+        <span class="nav-ver">v5.25.14</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -1022,7 +1056,7 @@ body.no-images .ms-head .thumb{ display:none !important; }
     <div id="filter-slot-d"></div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
       <div class="cell p-5 sm:col-span-2 lg:col-span-2 relative overflow-hidden" data-dash="profit" style="box-shadow:0 0 0 1px var(--accent-soft) inset, 0 1px 0 rgba(255,255,255,.03) inset">
-        <div class="absolute -right-8 -top-10 w-44 h-44 rounded-full" style="background:radial-gradient(circle,var(--glow),transparent 70%);"></div>
+        <div class="absolute -right-8 -top-10 w-44 h-44 rounded-full" style="background:transparent;"></div>
         <p class="label mb-2" data-i18n="dash.profit">Nettogewinn</p>
         <p id="kpi-profit" class="cozy c-accent leading-none" style="font-size:clamp(38px,9vw,54px); letter-spacing:-.03em;">0,00 €</p>
         <p id="kpi-profit-sub" class="c-sub text-[13px] mt-2.5">aus 0 Verkäufen</p>
@@ -1327,7 +1361,7 @@ body.no-images .ms-head .thumb{ display:none !important; }
 
       <div class="flex flex-col gap-3">
         <div class="cell p-5 relative overflow-hidden">
-          <div class="absolute -right-10 -top-12 w-48 h-48 rounded-full" style="background:radial-gradient(circle,var(--glow),transparent 70%);"></div>
+          <div class="absolute -right-10 -top-12 w-48 h-48 rounded-full" style="background:transparent;"></div>
           <p class="label mb-2">Reingewinn</p>
           <p id="r-profit" class="tnum font-bold leading-none" style="font-size:clamp(34px,9vw,48px); letter-spacing:-.03em;">0,00 €</p>
           <!-- A-C Tier + Kauf-Empfehlung -->
@@ -1418,7 +1452,7 @@ body.no-images .ms-head .thumb{ display:none !important; }
       </div>
       <div class="flex flex-col gap-3">
         <div class="cell p-5 relative overflow-hidden">
-          <div class="absolute -right-10 -top-12 w-48 h-48 rounded-full" style="background:radial-gradient(circle,var(--glow),transparent 70%);"></div>
+          <div class="absolute -right-10 -top-12 w-48 h-48 rounded-full" style="background:transparent;"></div>
           <p class="label mb-2">Reingewinn</p>
           <p id="k-profit" class="tnum font-bold leading-none" style="font-size:clamp(34px,9vw,48px); letter-spacing:-.03em;">0,00 €</p>
           <div class="grid grid-cols-3 gap-2 mt-5 mb-4">
@@ -2118,7 +2152,7 @@ body.no-images .ms-head .thumb{ display:none !important; }
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.13 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.14 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 
@@ -2140,5 +2174,5 @@ body.no-images .ms-head .thumb{ display:none !important; }
      Läuft nur, wenn sw.js neben der index.html liegt. Fehlt die Datei,
      funktioniert die App unverändert — nur eben ohne Offline-Modus. -->
 
-<script src="./app.js?v=5.25.13"></script>
+<script src="./app.js?v=5.25.14"></script>
 </html>

@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v138";   // v138 (App v5.25.13): Leistungsmodus (GPU-Schonung) + robusterer Start
+const VERSION    = "flipdeck-v139";   // v139 (App v5.25.14): Clean-Design-Refresh + neuer Cache-Buster (umgeht kaputtes Vercel-Cache-Objekt app.js?v=5.25.13)
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
