@@ -34,8 +34,10 @@
   --line:rgba(255,255,255,.08); --accent:#34D399; --accent-2:#10B981;
   --accent-soft:rgba(52,211,153,.12); --danger:#FB7185; --danger-soft:rgba(251,113,133,.14);
   --glow:rgba(52,211,153,.22); --accent-3:#7C8AFF;
-  /* --brand = cleane Primär-/Interaktionsfarbe (entkoppelt vom Stat-Grün/Rot) */
-  --brand:var(--accent-3);
+  /* --brand = Primär-/Interaktionsfarbe. EIN-AKZENT-DISZIPLIN (v5.25.19):
+     folgt dem Daten-Akzent, damit die ganze App (alle Paletten) mit EINER
+     Akzentfarbe auskommt – wie das Mockup. (früher: var(--accent-3)) */
+  --brand:var(--accent);
   --aura-1:var(--accent-3); --aura-2:#22D3EE; --aura-3:#A855F7;
   --radius:16px; --radius-sm:12px; --nav-h:64px;
 }
@@ -890,12 +892,12 @@ body::before, body::after{ content:none !important; }
 
 /* 6 · App-weiter Politur-Pass: flache, ruhige Buttons & Segmente wie im Dashboard
       (kein Glow, kein Hover-Lift) + einheitliche Eck-Radien. Gilt für ALLE Tabs. */
-.btn-accent{ background:color-mix(in srgb,var(--brand) 84%,#05070d) !important; box-shadow:none !important; font-weight:600; letter-spacing:-.01em; }
+.btn-accent{ background:color-mix(in srgb,var(--brand) 74%,#05070d) !important; box-shadow:none !important; font-weight:600; letter-spacing:-.01em; }
 .btn-accent:hover{ transform:none; box-shadow:none !important; filter:brightness(1.08); }
 .btn-accent:active{ transform:scale(.995); filter:brightness(.96); }
 .seg{ border-radius:12px; }
 .seg button[aria-selected="true"]{ background:var(--cell-2); box-shadow:none; }
-.seg-btn.is-active{ background:color-mix(in srgb,var(--brand) 84%,#05070d) !important; box-shadow:none !important; border-color:transparent; }
+.seg-btn.is-active{ background:color-mix(in srgb,var(--brand) 74%,#05070d) !important; box-shadow:none !important; border-color:transparent; }
 .seg-btn.is-active:hover{ filter:brightness(1.08); }
 .inv-card,.deal-tile{ border-radius:var(--radius); }
 /* KPI-Kacheln in den Tabs wie die Hero-Kacheln im Dashboard (ruhige Labels) */
@@ -960,7 +962,7 @@ body::before, body::after{ content:none !important; }
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.18</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.19</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1013,7 +1015,7 @@ body::before, body::after{ content:none !important; }
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.25.18</span>
+        <span class="nav-ver">v5.25.19</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -2208,7 +2210,7 @@ body::before, body::after{ content:none !important; }
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.18 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.19 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 

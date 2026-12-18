@@ -2946,7 +2946,7 @@ function addInventoryItem(d){ const now=new Date().toISOString(); inventory.unsh
    'returned' = an Lieferant zurückgeschickt (eigene Retoure). */
 const INV_STATUS = {
   ordered:  { de:"Bestellt",  en:"Ordered",   col:"#8b93a7", ring:"rgba(139,147,167,.5)" },
-  transit:  { de:"Unterwegs", en:"In transit",col:"var(--brand)", ring:"color-mix(in srgb,var(--brand) 55%,transparent)" },
+  transit:  { de:"Unterwegs", en:"In transit",col:"#60A5FA", ring:"rgba(96,165,250,.5)" },
   stock:    { de:"Im Lager",  en:"In stock",  col:"var(--accent)", ring:"color-mix(in srgb,var(--accent) 55%,transparent)" },
   returned: { de:"Retoure",   en:"Returned",  col:"#f5a524", ring:"rgba(245,165,36,.55)" }
 };
