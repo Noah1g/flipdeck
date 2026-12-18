@@ -9,7 +9,9 @@
 // Den HTML-Inhalt holen wir vom GitHub-CDN jsDelivr (liefert Repo-Dateien stabil),
 // damit die Funktion nicht selbst auf eine evtl. haengende Vercel-Datei zugreifen muss.
 
-const SOURCE = "https://cdn.jsdelivr.net/gh/Noah1g/flipdeck@main/index.html";
+// Die eigentliche App liegt als app.html im Repo (nicht index.html), damit an "/"
+// keine statische Datei liegt und die Umleitung "/" -> diese Funktion greift.
+const SOURCE = "https://cdn.jsdelivr.net/gh/Noah1g/flipdeck@main/app.html";
 
 module.exports = async (req, res) => {
   try {
