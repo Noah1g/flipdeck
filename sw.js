@@ -6,12 +6,15 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v139";   // v139 (App v5.25.14): Clean-Design-Refresh + neuer Cache-Buster (umgeht kaputtes Vercel-Cache-Objekt app.js?v=5.25.13)
+const VERSION    = "flipdeck-v140";   // v140 (App v5.25.14): Clean-Design-Refresh + app.js via jsDelivr (Vercel-Edge lieferte app.js kaputt aus)
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
 
-const SHELL_FILES = ["./", "./index.html", "./app.js", "./tailwind.css"];
+// app.js NICHT mehr vorladen – es kommt jetzt von jsDelivr und wird beim ersten
+// Online-Aufruf ganz normal im Cache abgelegt (siehe Fetch-Zweig 4). So kann ein
+// zeitweise haengendes Vercel-app.js die Installation nicht mehr blockieren.
+const SHELL_FILES = ["./", "./index.html", "./tailwind.css"];
 
 self.addEventListener("install", e => {
   e.waitUntil(

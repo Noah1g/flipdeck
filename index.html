@@ -2174,5 +2174,9 @@ body::before, body::after{ content:none !important; }
      Läuft nur, wenn sw.js neben der index.html liegt. Fehlt die Datei,
      funktioniert die App unverändert — nur eben ohne Offline-Modus. -->
 
-<script src="./app.js?v=5.25.14"></script>
+<!-- app.js wird über jsDelivr (GitHub-CDN) geladen, weil Vercels Edge-Cache dieses
+     grosse Objekt zeitweise unvollstaendig ausliefert ("App laedt nicht"). jsDelivr
+     liefert es zuverlaessig und steht bereits in der CSP. Commit-Pin = Cache-Buster;
+     bei app.js-Aenderungen den Pin + integrity-Hash neu setzen. -->
+<script src="https://cdn.jsdelivr.net/gh/Noah1g/flipdeck@2fa543f/app.js" integrity="sha384-9+ZJH8opRrHxN0FDpMlq4e8GlhYO7+NS9eYJuozcV9EImC7Z4Tg1Wg45xpYzts0M" crossorigin="anonymous"></script>
 </html>
