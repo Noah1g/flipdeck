@@ -437,6 +437,37 @@ html{ scroll-padding-top:96px; }
   background:color-mix(in srgb, var(--bg) 60%, transparent);
   -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%);
   border-bottom:1px solid var(--line); box-shadow:0 8px 30px -18px rgba(0,0,0,.7); }
+
+/* ===== LEISTUNGSMODUS =====================================================
+   Ohne Grafikbeschleunigung berechnet die CPU jeden backdrop-filter-Blur bei
+   jedem Scrollen neu – das konnte schwache Rechner ausbremsen oder abstuerzen
+   lassen. Diese Klasse (in app.js automatisch bei Software-Rendering gesetzt,
+   oder manuell per Schalter) schaltet ALLE Weichzeichner ab und macht die
+   Glas-Flaechen deckend, damit nichts durchscheint. Das pauschale *-Abschalten
+   erfasst auch kuenftig neu hinzugefuegte Blur-Elemente. */
+body.perf-mode *{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+body.perf-mode .cell,
+body.perf-mode .seg,
+body.perf-mode .deal-tile,
+body.perf-mode .deal-tile-actions .iconbtn,
+body.perf-mode .chip,
+body.perf-mode #inv-bulkbar,
+body.perf-mode .ms-head{ background:var(--cell) !important; }
+body.perf-mode .field,
+body.perf-mode .btn-ghost,
+body.perf-mode .drop,
+body.perf-mode .nav-icon,
+body.perf-mode .nav-profile,
+body.perf-mode .plat-trigger{ background:var(--cell-2) !important; }
+body.perf-mode .tabbar,
+body.perf-mode .topnav{ background:var(--bg) !important; }
+body.perf-mode .menu,
+body.perf-mode .modal,
+body.perf-mode .ship-menu,
+body.perf-mode .plat-menu{ background:var(--cell) !important; }
+body.perf-mode .overlay{ background:rgba(3,7,18,.82) !important; }
+body.perf-mode .modal,
+body.perf-mode .overlay{ animation:none !important; }
 .topnav-inner{ max-width:1640px; margin:0 auto; padding:0 26px; height:var(--nav-h);
   display:flex; align-items:center; gap:20px; }
 
@@ -843,7 +874,7 @@ body.no-images .ms-head .thumb{ display:none !important; }
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.12</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.13</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -896,7 +927,7 @@ body.no-images .ms-head .thumb{ display:none !important; }
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.25.12</span>
+        <span class="nav-ver">v5.25.13</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -1896,6 +1927,10 @@ body.no-images .ms-head .thumb{ display:none !important; }
             <input id="stale-input" class="field tnum" inputmode="numeric" value="30" />
           </div>
         </div>
+        <label class="flex items-center gap-3 mt-4 cursor-pointer select-none rounded-[15px] px-4 py-3" style="background:var(--cell-2);border:1px solid var(--line)">
+          <input id="c-perf" type="checkbox" style="width:19px;height:19px;accent-color:var(--accent);flex:0 0 auto" />
+          <span class="text-[13.5px] leading-snug">Leistungsmodus <span class="c-sub">(schaltet Weichzeichner-Effekte ab — bei Ruckeln, älteren Geräten oder ausgeschalteter Grafikbeschleunigung. Wird automatisch aktiviert, wenn keine Grafikbeschleunigung erkannt wird.)</span></span>
+        </label>
       </div>
 
       <!-- Desktop-App-Download (im Browser sichtbar, in der Desktop-Shell ausgeblendet) -->
@@ -2083,7 +2118,7 @@ body.no-images .ms-head .thumb{ display:none !important; }
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.12 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.13 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 
@@ -2105,5 +2140,5 @@ body.no-images .ms-head .thumb{ display:none !important; }
      Läuft nur, wenn sw.js neben der index.html liegt. Fehlt die Datei,
      funktioniert die App unverändert — nur eben ohne Offline-Modus. -->
 
-<script src="./app.js?v=5.25.12"></script>
+<script src="./app.js?v=5.25.13"></script>
 </html>

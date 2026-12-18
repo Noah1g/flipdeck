@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v137";   // v137 (App v5.25.12): Fee-Calc EK/VK leer + A-C-Tier-Einstufung mit Kauf-Empfehlung
+const VERSION    = "flipdeck-v138";   // v138 (App v5.25.13): Leistungsmodus (GPU-Schonung) + robusterer Start
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;

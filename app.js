@@ -16,6 +16,47 @@ const MAIL_DOMAIN  = 'flipgrid.app';
 const OWNER_EMAILS = ['admin@flipgrid.app', 'noah@flipgrid.app', 'noah1g@flipgrid.app'];
 const toEmail = u => u.includes('@') ? u : `${u}@${MAIL_DOMAIN}`;
 const roleFor = email => OWNER_EMAILS.includes((email||'').toLowerCase()) ? 'owner' : 'user';
+
+/* =====================================================================
+   LEISTUNGSMODUS + BOOT-WAECHTER — ganz am Anfang, laeuft auch dann,
+   wenn spaeter im Skript etwas schiefgeht.
+   ---------------------------------------------------------------------
+   - Leistungsmodus: schaltet alle backdrop-filter-Weichzeichner ab.
+     Ohne Grafikbeschleunigung berechnet die CPU jeden Blur bei jedem
+     Scrollen neu -> das konnte schwache PCs komplett lahmlegen/abstuerzen.
+     Wird automatisch aktiv, wenn der Browser ohne GPU rendert
+     (SwiftShader/llvmpipe/Software), oder manuell per Schalter im Profil.
+   - Boot-Waechter: zeigt notfalls die Anmeldung, falls nach dem Laden
+     weder App noch Login noch Warte-Screen sichtbar wurde. Deckt auch den
+     Fall ab, dass der Lade-Bildschirm schon weg ist, aber nichts kam
+     (sonst bliebe nur der leere Hintergrund). Laeuft unabhaengig vom
+     restlichen Boot, damit ein frueher Fehler ihn nicht verhindert. */
+(function(){
+  var pref=null; try{ pref=localStorage.getItem("fg_perf"); }catch(e){}
+  function softwareRenderer(){
+    try{
+      var c=document.createElement("canvas");
+      var gl=c.getContext("webgl")||c.getContext("experimental-webgl");
+      if(!gl) return true;   // gar kein WebGL -> fast sicher ohne GPU
+      var dbg=gl.getExtension("WEBGL_debug_renderer_info");
+      var r=dbg ? (gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)||"") : "";
+      return /swiftshader|llvmpipe|software|basic render|microsoft basic/i.test(r);
+    }catch(e){ return false; }
+  }
+  var on = pref==="1" || (pref!=="0" && softwareRenderer());
+  function apply(){ if(document.body) document.body.classList.toggle("perf-mode", !!on); }
+  if(document.body) apply(); else document.addEventListener("DOMContentLoaded", apply);
+  window.setPerfMode=function(v){ on=!!v; try{ localStorage.setItem("fg_perf", on?"1":"0"); }catch(e){} apply(); };
+  window.getPerfMode=function(){ return !!on; };
+
+  function visible(id){ var el=document.getElementById(id); return el && !el.classList.contains("hidden"); }
+  setTimeout(function(){
+    if(visible("app-view")||visible("login-view")||visible("pending-view")) return;
+    var s=document.getElementById("boot-splash"); if(s) s.classList.add("hidden");
+    var lv=document.getElementById("login-view"); if(lv) lv.classList.remove("hidden");
+    console.warn("[boot] Notfall-Anmeldung — nach 10s war keine Ansicht sichtbar.");
+  }, 10000);
+})();
 /* =====================================================================
    0 · DATA-SERVICE  ·  Mock-Provider (localStorage) · SUPABASE-READY
    ---------------------------------------------------------------------
@@ -4716,6 +4757,7 @@ function renderProfil(){ if(!currentUser) return; renderAvatar();
   $$("#mode-seg button").forEach(b=>b.setAttribute("aria-selected", b.dataset.mode===themeMode));
   $$("#lang-seg button").forEach(b=>b.setAttribute("aria-selected", b.dataset.lang===lang));
   if(document.activeElement!==$("#stale-input")) $("#stale-input").value=staleDays;
+  const cperf=$("#c-perf"); if(cperf && window.getPerfMode) cperf.checked = window.getPerfMode();
   renderShipCfg(); renderPlatManager(); renderDashManager(); renderFeatManager(); renderBuyPlatManager(); renderPayMethodManager();
   if(typeof setSettingsCat==="function") setSettingsCat(Store.get(uKey("setcat"))||"profil"); }
 
@@ -4755,6 +4797,7 @@ function renderShipCfg(){
 $$("#mode-seg button").forEach(b=>b.addEventListener("click",()=>{ setMode(b.dataset.mode); renderProfil(); }));
 $$("#lang-seg button").forEach(b=>b.addEventListener("click",()=>{ setLang(b.dataset.lang); renderProfil(); }));
 $("#stale-input").addEventListener("input",()=>{ const v=parseInt($("#stale-input").value)||30; staleDays=Math.max(1,v); DB.setSetting("stale",String(staleDays)); renderInventory(); });
+if($("#c-perf")) $("#c-perf").addEventListener("change",e=>{ if(window.setPerfMode){ window.setPerfMode(e.target.checked); showToast(e.target.checked?"✓ Leistungsmodus an – Effekte reduziert":"Leistungsmodus aus"); } });
 $("#avatar-btn").addEventListener("click",()=>$("#avatar-input").click());
 $("#reopen-setup").addEventListener("click",openAccountSetup);
 $("#avatar-input").addEventListener("change",e=>{ const file=e.target.files[0]; if(!file) return; readImageScaled(file,256,d=>{ avatarUrl=d; DB.setAvatar(d); renderAvatar(); showToast("✓ Profilbild aktualisiert"); }); });
@@ -4792,14 +4835,18 @@ $("#pw-save").addEventListener("click", async ()=>{
 
 /* ===== 13 · BOOT ===== */
 (async () => {
-    applyPalette(Store.get("fg_theme")||"spacegray");
-    applyI18n();
-    kuMode = Store.get("fg_ku")===null ? true : Store.get("fg_ku")==="1";
-    packMode = Store.get("fg_pack")===null ? true : Store.get("fg_pack")==="1";
-    $("#c-pack").checked = packMode;
-    $("#f-date").value = todayISOInput(); 
-    flipFormPreview();
-    
+    // Die Vorbereitung darf den Start NIE verhindern: wirft eine Zeile hier,
+    // landen wir trotzdem bei der Anmeldung statt auf einem leeren Bildschirm.
+    try{
+      applyPalette(Store.get("fg_theme")||"spacegray");
+      applyI18n();
+      kuMode = Store.get("fg_ku")===null ? true : Store.get("fg_ku")==="1";
+      packMode = Store.get("fg_pack")===null ? true : Store.get("fg_pack")==="1";
+      const cpack=$("#c-pack"); if(cpack) cpack.checked = packMode;
+      const fdate=$("#f-date"); if(fdate) fdate.value = todayISOInput();
+      flipFormPreview();
+    }catch(e){ console.error("[boot] Vorbereitung fehlgeschlagen:", e); }
+
     // Persistente Session: supabase-js hält die Session automatisch im localStorage.
     try {
         if(!sb){ showLogin(); return; }
