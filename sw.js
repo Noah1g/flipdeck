@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v146";   // v146 (App v5.25.20): weniger Dichte - Bestand Scan/Hinzufuegen in einer Reihe, Filterleiste ruhiger (Monats-Kette einklappbar)
+const VERSION    = "flipdeck-v147";   // v147 (App v5.25.21): Wortmarke 'Flipdeck' auf straffes Inter (Comfortaa entfaellt), konsistente Typografie
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;

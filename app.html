@@ -23,7 +23,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
     <style>
         /* ===== DESIGN TOKENS — Premium Dark · Linear / Vercel / Apple Vibe =====
@@ -34,7 +34,7 @@
   --line:rgba(255,255,255,.08); --accent:#34D399; --accent-2:#10B981;
   --accent-soft:rgba(52,211,153,.12); --danger:#FB7185; --danger-soft:rgba(251,113,133,.14);
   --glow:rgba(52,211,153,.22); --accent-3:#7C8AFF;
-  /* --brand = Primär-/Interaktionsfarbe. EIN-AKZENT-DISZIPLIN (v5.25.20):
+  /* --brand = Primär-/Interaktionsfarbe. EIN-AKZENT-DISZIPLIN (v5.25.21):
      folgt dem Daten-Akzent, damit die ganze App (alle Paletten) mit EINER
      Akzentfarbe auskommt – wie das Mockup. (früher: var(--accent-3)) */
   --brand:var(--accent);
@@ -54,7 +54,7 @@ body{
 .mono{ font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
 .shell{ width:100%; max-width:1240px; margin:0 auto; }
 /* Wortmarke „Flipdeck" – passt sich per currentColor an Dark/Light an */
-.wordmark{ font-family:"Comfortaa",-apple-system,sans-serif; font-weight:700; letter-spacing:-.02em; color:var(--text); line-height:1; }
+.wordmark{ font-family:"Inter",-apple-system,sans-serif; font-weight:800; letter-spacing:-.035em; color:var(--text); line-height:1; }
 .wordmark .g{ color:var(--brand); }
 /* Cozy-Zahlen (Gewinn) – rund, freundlich, dominant */
 .cozy{ font-family:"Inter",-apple-system,sans-serif; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.025em; }
@@ -974,7 +974,7 @@ body::before, body::after{ content:none !important; }
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.20</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.21</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1027,7 +1027,7 @@ body::before, body::after{ content:none !important; }
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.25.20</span>
+        <span class="nav-ver">v5.25.21</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -2225,7 +2225,7 @@ body::before, body::after{ content:none !important; }
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.20 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.21 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 
