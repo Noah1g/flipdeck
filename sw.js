@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v143";   // v143 (App v5.25.17): globaler Stil-Pass (alle Tabs) - flache Buttons/Segmente ohne Glow, ruhige Labels, einheitliche Radien
+const VERSION    = "flipdeck-v144";   // v144 (App v5.25.18): Inter als Schrift (statt Sora/Nunito), flache solide Buttons (kein Verlauf), Passwort-Generator poliert (Inset-Feld)
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
