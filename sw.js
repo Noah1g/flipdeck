@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v140";   // v140 (App v5.25.14): Clean-Design-Refresh + app.js via jsDelivr (Vercel-Edge lieferte app.js kaputt aus)
+const VERSION    = "flipdeck-v141";   // v141 (App v5.25.15): neues Dashboard (Mockup-Stil) + app.js via no-store-Funktion (/app.js -> /api/appjs)
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;

@@ -887,6 +887,45 @@ body::before, body::after{ content:none !important; }
 
 /* 5 · Ruhigere Bewegung (keine Pop-/Fade-Spielereien auf Overlays) */
 .modal,.overlay{ animation:none; }
+
+/* ===== DASHBOARD IM MOCKUP-STIL (v5.25.14) ============================== */
+/* Hero-Kacheln */
+.hero-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:14px; }
+@media(max-width:1000px){ .hero-grid{ grid-template-columns:repeat(2,1fr); } }
+@media(max-width:560px){ .hero-grid{ grid-template-columns:1fr; } }
+.hero-card{ background:var(--cell); border:1px solid var(--line); border-radius:var(--radius); padding:20px 20px 18px; }
+.hero-card .hc-label{ font-size:13px; color:var(--sub); font-weight:600; margin-bottom:10px; }
+.hero-card .hc-val{ font-size:clamp(26px,3.4vw,34px); font-weight:800; letter-spacing:-.025em; line-height:1; color:var(--text); }
+.hero-card .hc-sub{ font-size:12.5px; margin-top:11px; }
+/* Hauptraster: Verlauf (breit) + Aufmerksamkeiten (schmal) */
+.dash-main{ display:grid; grid-template-columns:2fr 1fr; gap:14px; margin-bottom:14px; }
+@media(max-width:1000px){ .dash-main{ grid-template-columns:1fr; } }
+.panel{ background:var(--cell); border:1px solid var(--line); border-radius:var(--radius); padding:20px; }
+.panel-h{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; }
+.panel-h h3{ font-size:16px; font-weight:700; letter-spacing:-.01em; }
+/* Zeitraum-Umschalter */
+.gv-seg{ display:inline-flex; background:var(--cell-2); border:1px solid var(--line); border-radius:10px; padding:3px; gap:2px; }
+.gv-range{ border:0; background:transparent; color:var(--sub); font-size:12.5px; font-weight:600; padding:5px 11px; border-radius:7px; cursor:pointer; }
+.gv-range[aria-selected="true"]{ background:var(--cell); color:var(--text); box-shadow:0 1px 0 rgba(255,255,255,.04); }
+#gv-total{ font-size:12px; color:var(--sub); margin-top:10px; }
+/* Aufmerksamkeiten-Panel */
+.att2-row{ display:flex; align-items:flex-start; gap:11px; width:100%; text-align:left; background:transparent; border:0; border-radius:10px; padding:10px 8px; cursor:pointer; }
+.att2-row:hover{ background:var(--cell-2); }
+.att2-row + .att2-row{ border-top:1px solid var(--line); }
+.att2-dot{ flex:0 0 auto; width:8px; height:8px; border-radius:50%; margin-top:6px; }
+.att2-txt{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.att2-txt b{ font-size:13.5px; font-weight:600; color:var(--text); }
+.att2-txt .c-sub{ font-size:12px; }
+/* Zwei Tabellen (Letzte Verkäufe / Bestellungen) */
+.dash-tables{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+@media(max-width:1000px){ .dash-tables{ grid-template-columns:1fr; } }
+.t2-head{ display:grid; grid-template-columns:1fr auto auto; gap:12px; padding:0 8px 10px; border-bottom:1px solid var(--line); font-size:11.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--sub); font-weight:600; }
+.t2-row{ display:grid; grid-template-columns:1fr auto auto; gap:12px; align-items:center; width:100%; text-align:left; background:transparent; border:0; padding:13px 8px; cursor:pointer; }
+.t2-row + .t2-row{ border-top:1px solid var(--line); }
+.t2-row:hover{ background:var(--cell-2); }
+.t2-name{ font-size:14px; font-weight:600; color:var(--text); min-width:0; }
+.t2-mid{ font-size:13px; }
+.t2-val{ font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
 </style>
 </head>
 
@@ -908,7 +947,7 @@ body::before, body::after{ content:none !important; }
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.14</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.15</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -961,7 +1000,7 @@ body::before, body::after{ content:none !important; }
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.25.14</span>
+        <span class="nav-ver">v5.25.15</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -1054,33 +1093,45 @@ body::before, body::after{ content:none !important; }
     </button>
     <!-- Schnellzugriff: bereits implementierte Bereiche mit echtem Mehrwert -->
     <div id="filter-slot-d"></div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-      <div class="cell p-5 sm:col-span-2 lg:col-span-2 relative overflow-hidden" data-dash="profit" style="box-shadow:0 0 0 1px var(--accent-soft) inset, 0 1px 0 rgba(255,255,255,.03) inset">
-        <div class="absolute -right-8 -top-10 w-44 h-44 rounded-full" style="background:transparent;"></div>
-        <p class="label mb-2" data-i18n="dash.profit">Nettogewinn</p>
-        <p id="kpi-profit" class="cozy c-accent leading-none" style="font-size:clamp(38px,9vw,54px); letter-spacing:-.03em;">0,00 €</p>
-        <p id="kpi-profit-sub" class="c-sub text-[13px] mt-2.5">aus 0 Verkäufen</p>
-      </div>
-      <div class="cell p-5" data-dash="revenue"><p class="label mb-2" data-i18n="dash.revenue">Gesamtumsatz</p><p id="kpi-revenue" class="tnum font-bold leading-none" style="font-size:clamp(22px,6vw,28px); letter-spacing:-.02em;">0,00 €</p><p id="kpi-revenue-sub" class="c-sub text-[12px] mt-2">eBay netto</p></div>
-      <div class="cell p-5" data-dash="margin"><p class="label mb-2" data-i18n="dash.margin">Ø Marge</p><p id="kpi-margin" class="tnum font-bold leading-none" style="font-size:clamp(22px,6vw,28px); letter-spacing:-.02em;">0,0 %</p><p class="c-sub text-[12px] mt-2">Gewinn / Umsatz</p></div>
-      <div class="cell p-5" data-dash="roi"><p class="label mb-2">Ø ROI <span class="info-i" data-tip="Return on Investment = Gewinn ÷ Einsatz (EK). Wie viel Prozent Gewinn du auf dein eingesetztes Geld gemacht hast.">i</span></p><p id="kpi-roi" class="tnum font-bold leading-none" style="font-size:clamp(22px,6vw,28px); letter-spacing:-.02em;">0,0 %</p><p class="c-sub text-[12px] mt-2">Gewinn / Einsatz</p></div>
-      <div class="cell p-5" data-dash="returns"><p class="label mb-2">Pakete <span class="info-i" data-tip="Versendete Pakete (Verkäufe) im gewählten Zeitraum und wie viele davon retourniert wurden.">i</span></p><p id="kpi-packages" class="tnum font-bold leading-none" style="font-size:clamp(22px,6vw,28px); letter-spacing:-.02em;">0</p><p id="kpi-returns-sub" class="c-sub text-[12px] mt-2">versendet · 0 Retouren</p></div>
+    <!-- Hero-Kennzahlen im Mockup-Stil -->
+    <div class="hero-grid">
+      <div class="hero-card"><p class="hc-label">Gewinn heute</p><p id="h-today" class="hc-val">0,00 €</p><p id="h-today-sub" class="hc-sub"></p></div>
+      <div class="hero-card"><p class="hc-label">Umsatz · 30 Tage</p><p id="h-rev" class="hc-val">0,00 €</p><p id="h-rev-sub" class="hc-sub"></p></div>
+      <div class="hero-card"><p class="hc-label">Inventarwert</p><p id="h-inv" class="hc-val">0,00 €</p><p id="h-inv-sub" class="hc-sub"></p></div>
+      <div class="hero-card"><p class="hc-label">Offener Bestellwert</p><p id="h-open" class="hc-val">0,00 €</p><p id="h-open-sub" class="hc-sub"></p></div>
     </div>
 
-    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3 mb-3">
-      <div class="cell p-5" data-dash="chart-profit">
-        <div class="flex items-center justify-between mb-3"><h3 class="text-[15px] font-semibold tracking-tight">Profit-Verlauf</h3><span class="c-sub text-[12px]">6 Monate</span></div>
-        <div id="chart-profit"></div>
-      </div>
-      <div class="cell p-5" data-dash="chart-revcost">
-        <div class="flex items-center justify-between mb-3"><h3 class="text-[15px] font-semibold tracking-tight">Umsatz &amp; Gewinn</h3>
-          <div class="flex items-center gap-3 text-[11px] c-sub"><span class="inline-flex items-center gap-1.5"><i style="width:9px;height:9px;border-radius:3px;background:var(--accent);display:inline-block"></i>Gewinn</span><span class="inline-flex items-center gap-1.5"><i style="width:9px;height:9px;border-radius:3px;background:var(--sub);opacity:.6;display:inline-block"></i>Kosten</span></div>
+    <!-- Gewinn-Verlauf (breit) + Aufmerksamkeiten (schmal) -->
+    <div class="dash-main">
+      <div class="panel">
+        <div class="panel-h">
+          <h3>Gewinn-Verlauf</h3>
+          <div class="gv-seg">
+            <button type="button" class="gv-range" data-r="7">7 T</button>
+            <button type="button" class="gv-range" data-r="30" aria-selected="true">30 T</button>
+            <button type="button" class="gv-range" data-r="365">1 J</button>
+          </div>
         </div>
-        <div id="chart-revcost"></div>
+        <div id="gv-chart"></div>
+        <p id="gv-total"></p>
       </div>
-      <div class="cell p-5" data-dash="chart-split">
-        <div class="flex items-center justify-between mb-3"><h3 class="text-[15px] font-semibold tracking-tight">Umsatz-Aufteilung</h3><span class="c-sub text-[12px]">Zeitraum</span></div>
-        <div id="chart-split"></div>
+      <div class="panel">
+        <div class="panel-h"><h3>Aufmerksamkeiten</h3></div>
+        <div id="gv-attention-list" class="flex flex-col"></div>
+      </div>
+    </div>
+
+    <!-- Letzte Verkäufe + Letzte Bestellungen -->
+    <div class="dash-tables">
+      <div class="panel">
+        <div class="panel-h"><h3>Letzte Verkäufe</h3></div>
+        <div class="t2-head"><span>Artikel</span><span>Plattform</span><span style="text-align:right">Gewinn</span></div>
+        <div id="lv-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h3>Letzte Bestellungen</h3></div>
+        <div class="t2-head"><span>Artikel</span><span>Status</span><span style="text-align:right">Einkauf</span></div>
+        <div id="lb-list"></div>
       </div>
     </div>
 
@@ -1095,10 +1146,6 @@ body::before, body::after{ content:none !important; }
       <div id="deadlines-list" class="flex flex-col gap-2"></div>
     </div>
 
-    <div id="attention-card" class="cell p-5 mb-3 hidden" data-dash="attention">
-      <div class="flex items-center gap-2 mb-3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--warn,#f5a524)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg><h3 class="text-[17px] font-semibold tracking-tight">Aufmerksamkeiten</h3><span id="attention-count" class="pill pill-warn">0</span></div>
-      <div id="attention-list" class="flex flex-col gap-2"></div>
-    </div>
 
     <div class="cell p-5 mb-3" data-dash="history">
       <div class="flex items-center justify-between mb-4"><h3 class="text-[17px] font-semibold tracking-tight" data-i18n="dash.history">Historie</h3><span id="hist-count" class="pill pill-mut">0</span></div>
@@ -2152,7 +2199,7 @@ body::before, body::after{ content:none !important; }
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.14 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.15 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 
@@ -2174,9 +2221,7 @@ body::before, body::after{ content:none !important; }
      Läuft nur, wenn sw.js neben der index.html liegt. Fehlt die Datei,
      funktioniert die App unverändert — nur eben ohne Offline-Modus. -->
 
-<!-- app.js wird über jsDelivr (GitHub-CDN) geladen, weil Vercels Edge-Cache dieses
-     grosse Objekt zeitweise unvollstaendig ausliefert ("App laedt nicht"). jsDelivr
-     liefert es zuverlaessig und steht bereits in der CSP. Commit-Pin = Cache-Buster;
-     bei app.js-Aenderungen den Pin + integrity-Hash neu setzen. -->
-<script src="https://cdn.jsdelivr.net/gh/Noah1g/flipdeck@2fa543f/app.js" integrity="sha384-9+ZJH8opRrHxN0FDpMlq4e8GlhYO7+NS9eYJuozcV9EImC7Z4Tg1Wg45xpYzts0M" crossorigin="anonymous"></script>
+<!-- app.js kommt über eine no-store-Funktion (/app.js -> /api/appjs), die die
+     Datei frisch aus dem Deploy streamt: kein Edge-Cache-Haenger, keine Pins/SRI. -->
+<script src="/app.js?v=5.25.15"></script>
 </html>

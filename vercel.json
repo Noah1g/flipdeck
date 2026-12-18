@@ -1,11 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/home.js": { "includeFiles": "app.html" }
+    "api/home.js": { "includeFiles": "app.html" },
+    "api/appjs.js": { "includeFiles": "app.core.js" }
   },
   "rewrites": [
     { "source": "/", "destination": "/api/home" },
-    { "source": "/index.html", "destination": "/api/home" }
+    { "source": "/index.html", "destination": "/api/home" },
+    { "source": "/app.js", "destination": "/api/appjs" }
   ],
   "headers": [
     {

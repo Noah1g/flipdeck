@@ -1513,7 +1513,117 @@ function setSettingsCat(cat){ if(!document.querySelector('[data-spanel="'+cat+'"
   if(cat==="daten"){ renderSnapshots(); renderInvFormatStatus(); }
   try{ Store.set(uKey("setcat"), cat); }catch(e){} }
 $$("#settings-nav .settings-navi").forEach(b=>b.addEventListener("click",()=>setSettingsCat(b.dataset.scat)));
-function renderDashboard(){ syncFilterButtons(); renderGreeting(); renderQuicklinks(); renderKPIs(); renderHistory(); renderCharts(); renderAttention(); renderDeadlines(); applyDashCfg(); }
+/* ===== NEU v5.25.14: Dashboard im Mockup-Stil ========================== */
+function _sod(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
+function _daysAgo(n){ const x=new Date(); x.setHours(0,0,0,0); x.setDate(x.getDate()-n); return x; }
+
+/* Kennzahlen der 4 Hero-Kacheln aus echten Daten */
+function heroStats(){
+  const today=_sod(new Date()).getTime(), yest=_daysAgo(1).getTime();
+  let profToday=0, profYest=0;
+  flips.forEach(f=>{ const d=_sod(f.date).getTime();
+    if(d===today) profToday+=flipProfit(f); else if(d===yest) profYest+=flipProfit(f); });
+  const d30=_daysAgo(30).getTime(), d60=_daysAgo(60).getTime();
+  let rev30=0, rev60=0;
+  flips.forEach(f=>{ const t=new Date(f.date).getTime();
+    if(t>=d30) rev30+=flipRevenue(f); else if(t>=d60) rev60+=flipRevenue(f); });
+  let invVal=0, invCnt=0, openVal=0, openCnt=0;
+  inventory.forEach(it=>{ const st=invStatus(it), q=it.qty||1, v=num(it.ek)*q;
+    if(st==="stock"){ invVal+=v; invCnt+=q; }
+    else if(st==="ordered"||st==="transit"){ openVal+=v; openCnt+=q; } });
+  return { profToday, profYest, rev30, rev60, invVal, invCnt, openVal, openCnt };
+}
+function _trend(cur,prev){ if(!prev) return ""; const d=cur-prev, up=d>=0, p=Math.abs(d/prev*100);
+  return `<span style="color:${up?'var(--accent)':'var(--danger)'};font-weight:700">${up?'▲':'▼'} ${p.toLocaleString('de-DE',{maximumFractionDigits:0})} %</span> `; }
+function renderHero(){
+  const s=heroStats(), set=(id,h)=>{ const el=$(id); if(el) el.innerHTML=h; };
+  set("#h-today", eur(s.profToday));
+  set("#h-today-sub", s.profYest ? `${_trend(s.profToday,s.profYest)}<span class="c-sub">ggü. gestern</span>` : `<span class="c-sub">heute</span>`);
+  set("#h-rev", eur(s.rev30));
+  set("#h-rev-sub", s.rev60 ? `${_trend(s.rev30,s.rev60)}<span class="c-sub">ggü. Vormonat</span>` : `<span class="c-sub">letzte 30 Tage</span>`);
+  set("#h-inv", eur(s.invVal));
+  set("#h-inv-sub", `<span class="c-sub">${s.invCnt} Artikel im Lager</span>`);
+  set("#h-open", eur(s.openVal));
+  set("#h-open-sub", `<span class="c-sub">${s.openCnt} Artikel unterwegs</span>`);
+}
+
+/* Gewinn-Verlauf: Linien-Chart mit Zeitraum-Umschalter (7T/30T/1J) */
+let gvRange="30";
+function profitSeries(range){
+  const out=[];
+  if(range==="7"||range==="30"){ const n=range==="7"?7:30;
+    for(let i=n-1;i>=0;i--){ const d=_daysAgo(i); out.push({ t:d.getTime(), label:d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}), val:0 }); }
+    flips.forEach(f=>{ const d=_sod(f.date).getTime(); const b=out.find(o=>o.t===d); if(b) b.val+=flipProfit(f); });
+  } else { const now=new Date();
+    for(let i=11;i>=0;i--){ const d=new Date(now.getFullYear(),now.getMonth()-i,1); out.push({ y:d.getFullYear(), m:d.getMonth(), label:MONTHS[d.getMonth()], val:0 }); }
+    flips.forEach(f=>{ const d=new Date(f.date); const b=out.find(o=>o.y===d.getFullYear()&&o.m===d.getMonth()); if(b) b.val+=flipProfit(f); });
+  }
+  let acc=0; out.forEach(o=>{ acc+=o.val; o.cum=acc; }); return out;
+}
+function lineChartSVG(pts,key){
+  const W=680,H=220,padT=14,padB=26,padL=8,padR=10;
+  const vals=pts.map(p=>p[key]||0), maxV=Math.max(1,...vals), minV=Math.min(0,...vals), range=(maxV-minV)||1;
+  const plotW=W-padL-padR, plotH=H-padT-padB, n=pts.length;
+  const X=i=> padL + (n<=1?plotW/2:plotW*i/(n-1));
+  const Y=v=> padT + plotH*(1-((v-minV)/range));
+  let grid=""; for(let g=0;g<=3;g++){ const gy=(padT+plotH*g/3).toFixed(1); grid+=`<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="var(--line)" stroke-width="1"/>`; }
+  let d=""; pts.forEach((p,i)=>{ d+=(i===0?"M":"L")+X(i).toFixed(1)+" "+Y(p[key]||0).toFixed(1)+" "; });
+  const area=`${d} L${X(n-1).toFixed(1)} ${(padT+plotH).toFixed(1)} L${X(0).toFixed(1)} ${(padT+plotH).toFixed(1)} Z`;
+  let labels=""; const step=Math.max(1,Math.ceil(n/6));
+  pts.forEach((p,i)=>{ if(i%step===0||i===n-1) labels+=`<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="middle" fill="var(--sub)" style="font:600 11px system-ui,sans-serif">${p.label}</text>`; });
+  const lx=X(n-1).toFixed(1), ly=Y(pts[n-1]?(pts[n-1][key]||0):0).toFixed(1);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+    <defs><linearGradient id="gvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".20"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<path d="${area}" fill="url(#gvg)"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${lx}" cy="${ly}" r="3.6" fill="var(--accent)"/>${labels}</svg>`;
+}
+function renderGewinnVerlauf(){
+  const pts=profitSeries(gvRange), box=$("#gv-chart"); if(box) box.innerHTML=lineChartSVG(pts,"cum");
+  $$(".gv-range").forEach(b=>{ b.setAttribute("aria-selected", b.dataset.r===gvRange?"true":"false"); b.onclick=()=>{ gvRange=b.dataset.r; renderGewinnVerlauf(); }; });
+  const tot=$("#gv-total"); if(tot){ const sum=pts.reduce((s,o)=>s+(o.val||0),0);
+    tot.innerHTML=`Gewinn im Zeitraum: <b style="color:${sum>=0?'var(--accent)':'var(--danger)'}">${sum>=0?'+':''}${eur(sum)}</b>`; }
+}
+
+/* Aufmerksamkeiten-Panel (Fristen, Sendungen, Ladenhüter, Erstattungen) */
+function dashAttentionItems(){
+  const items=[];
+  inventory.forEach(it=>{ const st=invStatus(it);
+    if(st!=="returned"){ const dl=deadlineInfo(it.returnBy); if(dl && dl.days<=7) items.push({prio:dl.days,col:dl.col,title:"Rückgabefrist läuft ab",sub:`${it.name} · ${dl.days<0?"abgelaufen":"in "+dl.days+(dl.days===1?" Tag":" Tagen")}`,id:it.id,act:"inv"}); }
+    if(st==="ordered"||st==="transit") items.push({prio:50,col:INV_STATUS[st].col,title:st==="transit"?"Sendung unterwegs":"Bestellt",sub:`${it.name}`,id:it.id,act:"inv"});
+    if(st==="stock"){ const age=Math.floor((Date.now()-new Date(it.touchedAt||it.date||Date.now()).getTime())/86400000); if(age>=staleDays) items.push({prio:age>=staleDays*2?10:20,col:age>=staleDays*2?"var(--danger)":"#f5a524",title:"Ladenhüter",sub:`${it.name} · ${age} Tage im Lager`,id:it.id,act:"inv"}); }
+    if(st==="returned" && it.supReturn && it.supReturn.refund!=="refunded") items.push({prio:40,col:"#f5a524",title:"Offene Erstattung",sub:`${it.name} · ${eur((it.supReturn.amount)||num(it.ek)*(it.qty||1))}`,id:it.id,act:"returned"});
+  });
+  return items.sort((a,b)=>a.prio-b.prio);
+}
+function renderAufmerksam(){
+  const box=$("#gv-attention-list"); if(!box) return;
+  const items=dashAttentionItems();
+  if(!items.length){ box.innerHTML=`<p class="c-sub text-[13px]" style="padding:18px 6px;text-align:center">Alles im grünen Bereich 🎉</p>`; return; }
+  box.innerHTML=items.slice(0,6).map(a=>`<button type="button" class="att2-row" data-act="${a.act}" data-id="${a.id}"><span class="att2-dot" style="background:${a.col}"></span><span class="att2-txt"><b>${escapeHtml(a.title)}</b><span class="c-sub">${escapeHtml(a.sub)}</span></span></button>`).join("");
+  $$("#gv-attention-list .att2-row").forEach(b=>b.addEventListener("click",()=>{ invFilter=b.dataset.act==="returned"?"returned":"active"; invExpanded.add(b.dataset.id); setTab("inventory"); }));
+}
+
+/* Letzte Verkäufe / Letzte Bestellungen (zwei Tabellen) */
+function renderLetzteVerkaeufe(){
+  const box=$("#lv-list"); if(!box) return;
+  const list=flips.slice().sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
+  if(!list.length){ box.innerHTML=`<p class="c-sub text-[13px]" style="padding:18px 6px;text-align:center">Noch keine Verkäufe.</p>`; return; }
+  box.innerHTML=list.map(f=>{ const p=flipProfit(f), plat=PLATFORMS[f.platform]||PLATFORMS.ebay, pos=p>=0;
+    return `<button type="button" class="t2-row" data-id="${f.id}"><span class="t2-name truncate">${escapeHtml(f.name)}</span><span class="t2-mid c-sub">${plat.label}</span><span class="t2-val" style="color:${pos?'var(--accent)':'var(--danger)'}">${pos?'+':''}${eur(p)}</span></button>`;
+  }).join("");
+  $$("#lv-list .t2-row").forEach(b=>b.addEventListener("click",()=>openFlipDetail(b.dataset.id)));
+}
+function renderLetzteBestellungen(){
+  const box=$("#lb-list"); if(!box) return;
+  const list=inventory.slice().sort((a,b)=>new Date(b.touchedAt||b.date||0)-new Date(a.touchedAt||a.date||0)).slice(0,5);
+  if(!list.length){ box.innerHTML=`<p class="c-sub text-[13px]" style="padding:18px 6px;text-align:center">Noch kein Bestand.</p>`; return; }
+  box.innerHTML=list.map(it=>{ const st=invStatus(it), s=INV_STATUS[st];
+    return `<button type="button" class="t2-row" data-id="${it.id}"><span class="t2-name truncate">${escapeHtml(it.name)}</span><span class="t2-mid" style="color:${s.col}">${s.de}</span><span class="t2-val">${eur(num(it.ek)*(it.qty||1))}</span></button>`;
+  }).join("");
+  $$("#lb-list .t2-row").forEach(b=>b.addEventListener("click",()=>{ invExpanded.add(b.dataset.id); setTab("inventory"); }));
+}
+
+function renderDashboard(){ syncFilterButtons(); renderGreeting(); renderHero(); renderGewinnVerlauf(); renderAufmerksam(); renderLetzteVerkaeufe(); renderLetzteBestellungen(); renderDeadlines(); renderHistory(); }
 
 /* ===== Features & Workflow (Konto-Schalter) ===== */
 function getFeatCfg(){ let o=null; try{ o=JSON.parse(Store.get(uKey("featcfg"))||"null"); }catch(e){} if(!o||typeof o!=="object") o={}; return { images:o.images!==false, intake:o.intake===true, sellAvail:o.sellAvail===true }; }
