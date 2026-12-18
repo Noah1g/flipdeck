@@ -888,6 +888,19 @@ body::before, body::after{ content:none !important; }
 /* 5 · Ruhigere Bewegung (keine Pop-/Fade-Spielereien auf Overlays) */
 .modal,.overlay{ animation:none; }
 
+/* 6 · App-weiter Politur-Pass: flache, ruhige Buttons & Segmente wie im Dashboard
+      (kein Glow, kein Hover-Lift) + einheitliche Eck-Radien. Gilt für ALLE Tabs. */
+.btn-accent{ box-shadow:none !important; }
+.btn-accent:hover{ transform:none; box-shadow:none !important; filter:brightness(1.06); }
+.btn-accent:active{ transform:scale(.995); }
+.seg{ border-radius:12px; }
+.seg button[aria-selected="true"]{ background:var(--cell-2); box-shadow:none; }
+.seg-btn.is-active{ box-shadow:none !important; }
+.seg-btn.is-active:hover{ filter:brightness(1.06); }
+.inv-card,.deal-tile{ border-radius:var(--radius); }
+/* KPI-Kacheln in den Tabs wie die Hero-Kacheln im Dashboard (ruhige Labels) */
+.cell .label{ font-size:12px; letter-spacing:.02em; text-transform:none; color:var(--sub); }
+
 /* ===== DASHBOARD IM MOCKUP-STIL (v5.25.14) ============================== */
 /* Hero-Kacheln */
 .hero-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:14px; }
@@ -947,7 +960,7 @@ body::before, body::after{ content:none !important; }
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.16</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.17</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1000,7 +1013,7 @@ body::before, body::after{ content:none !important; }
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.25.16</span>
+        <span class="nav-ver">v5.25.17</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -2195,7 +2208,7 @@ body::before, body::after{ content:none !important; }
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.16 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.17 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 
@@ -2219,5 +2232,5 @@ body::before, body::after{ content:none !important; }
 
 <!-- app.js kommt über eine no-store-Funktion (/app.js -> /api/appjs), die die
      Datei frisch aus dem Deploy streamt: kein Edge-Cache-Haenger, keine Pins/SRI. -->
-<script src="/app.js?v=5.25.15"></script>
+<script src="/app.js?v=5.25.16"></script>
 </html>

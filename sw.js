@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v142";   // v142 (App v5.25.16): Dashboard folgt jetzt dem Zeitraum-Filter (Fix: Zahlen waren eingefroren)
+const VERSION    = "flipdeck-v143";   // v143 (App v5.25.17): globaler Stil-Pass (alle Tabs) - flache Buttons/Segmente ohne Glow, ruhige Labels, einheitliche Radien
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
