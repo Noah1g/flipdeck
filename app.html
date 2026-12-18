@@ -34,7 +34,7 @@
   --line:rgba(255,255,255,.08); --accent:#34D399; --accent-2:#10B981;
   --accent-soft:rgba(52,211,153,.12); --danger:#FB7185; --danger-soft:rgba(251,113,133,.14);
   --glow:rgba(52,211,153,.22); --accent-3:#7C8AFF;
-  /* --brand = Primär-/Interaktionsfarbe. EIN-AKZENT-DISZIPLIN (v5.25.19):
+  /* --brand = Primär-/Interaktionsfarbe. EIN-AKZENT-DISZIPLIN (v5.25.20):
      folgt dem Daten-Akzent, damit die ganze App (alle Paletten) mit EINER
      Akzentfarbe auskommt – wie das Mockup. (früher: var(--accent-3)) */
   --brand:var(--accent);
@@ -903,6 +903,18 @@ body::before, body::after{ content:none !important; }
 /* KPI-Kacheln in den Tabs wie die Hero-Kacheln im Dashboard (ruhige Labels) */
 .cell .label{ font-size:12px; letter-spacing:.02em; text-transform:none; color:var(--sub); }
 
+/* 7 · Ruhigere Filterleiste: Monats-Kette ist standardmaessig eingeklappt
+      (ein dezenter Chip klappt die 12 Monate bei Bedarf auf). */
+.month-disc{ }
+.month-disc-sum{ display:inline-flex; align-items:center; gap:7px; width:max-content; cursor:pointer;
+  list-style:none; font-size:12.5px; font-weight:600; color:var(--sub);
+  padding:7px 14px; border:1px solid var(--line); border-radius:999px; background:var(--cell-2);
+  transition:color .16s ease, border-color .16s ease; }
+.month-disc-sum::-webkit-details-marker{ display:none; }
+.month-disc-sum::after{ content:"\25BE"; font-size:10px; opacity:.6; transition:transform .2s ease; }
+.month-disc[open] .month-disc-sum::after{ transform:rotate(180deg); }
+.month-disc-sum:hover{ color:var(--text); border-color:color-mix(in srgb,var(--brand) 38%,transparent); }
+
 /* ===== DASHBOARD IM MOCKUP-STIL (v5.25.14) ============================== */
 /* Hero-Kacheln */
 .hero-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:14px; }
@@ -962,7 +974,7 @@ body::before, body::after{ content:none !important; }
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.19</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.20</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1015,7 +1027,7 @@ body::before, body::after{ content:none !important; }
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.25.19</span>
+        <span class="nav-ver">v5.25.20</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -1077,7 +1089,10 @@ body::before, body::after{ content:none !important; }
         <button data-range="all" aria-selected="false">Alle</button>
       </div>
     </div>
-    <div class="months month-chain mb-4"></div>
+    <details class="month-disc mb-4">
+      <summary class="month-disc-sum">Bestimmten Monat wählen</summary>
+      <div class="months month-chain" style="margin-top:11px"></div>
+    </details>
   </template>
 
   <!-- ============ DASHBOARD ============ -->
@@ -1544,17 +1559,17 @@ body::before, body::after{ content:none !important; }
       <div class="cell p-4"><p class="label mb-2">Ø ROI <span class="info-i" data-tip="Return on Investment = potenzieller Gewinn ÷ gebundenes Kapital (EK). Zeigt, wie effizient dein Geld im Bestand arbeitet.">i</span></p><p id="inv-kpi-roi" class="tnum c-accent font-bold text-[24px]">0,0 %</p></div>
     </div>
 
-    <!-- Barcode-Scanner: im Laden EAN scannen -> idealo & eBay-Verkäufe checken -->
-    <button id="iv-scan" class="btn-ghost w-full mb-3" style="display:flex;align-items:center;justify-content:center;gap:9px">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M15 8v8"/></svg>
-      <span>Barcode scannen — Preise checken</span>
-    </button>
-
-    <!-- Prominenter Toggle: Maske ist standardmäßig eingeklappt -->
-    <button id="iv-toggle" class="btn-accent w-full mb-3" style="display:flex;align-items:center;justify-content:center;gap:9px">
-      <svg id="iv-toggle-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .25s ease"><path d="M12 5v14M5 12h14"/></svg>
-      <span data-i18n="inv.add">Neues Item hinzufügen</span>
-    </button>
+    <!-- Aktionszeile: Neues Item (primär) + Barcode-Scan (kompakt daneben) -->
+    <div class="flex gap-2.5 mb-4">
+      <button id="iv-toggle" class="btn-accent" style="flex:1;display:flex;align-items:center;justify-content:center;gap:9px">
+        <svg id="iv-toggle-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .25s ease"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-i18n="inv.add">Neues Item hinzufügen</span>
+      </button>
+      <button id="iv-scan" class="btn-ghost" title="Barcode scannen — Preise checken" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M15 8v8"/></svg>
+        <span>Scannen</span>
+      </button>
+    </div>
 
     <div id="iv-form" class="cell p-5 mb-3 hidden">
       <h3 class="text-[17px] font-semibold mb-4 tracking-tight" data-i18n="inv.create">Bestand manuell anlegen</h3>
@@ -2210,7 +2225,7 @@ body::before, body::after{ content:none !important; }
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.19 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.20 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 

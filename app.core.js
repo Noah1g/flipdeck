@@ -1192,6 +1192,7 @@ function buildMonthChains(){ const n=new Date();
 function syncFilterButtons(){
   $$(".range-group button").forEach(b=>b.setAttribute("aria-selected", filterMode==="range"&&b.dataset.range===String(activeRange)));
   $$(".month-chain button").forEach(b=>b.setAttribute("aria-selected", filterMode==="month"&&parseInt(b.dataset.month)===activeMonth));
+  if(filterMode==="month") $$(".month-disc").forEach(d=>d.open=true);
 }
 function startOfWeek(ref){ const d=new Date(ref); const wd=(d.getDay()+6)%7; d.setHours(0,0,0,0); d.setDate(d.getDate()-wd); return d; }  // Montag = Wochenstart
 function inFilter(iso){ const d=new Date(iso); const n=new Date();
