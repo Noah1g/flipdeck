@@ -1179,7 +1179,7 @@ function renderGuides(){
 }
 
 /* ===== 6 · FILTER (geteilt zwischen Dashboard & Tracker) ===== */
-let filterMode="range", activeRange=7, activeMonth=null;
+let filterMode="range", activeRange=30, activeMonth=null;
 function mountFilters(){ $("#filter-slot-d").innerHTML="";
   $("#filter-slot-d").appendChild($("#filter-tpl").content.cloneNode(true));
   $$(".range-group button").forEach(b=>b.addEventListener("click",()=>{ filterMode="range"; activeRange=b.dataset.range; activeMonth=null; syncFilterButtons(); renderDashboard(); }));
@@ -1517,41 +1517,48 @@ $$("#settings-nav .settings-navi").forEach(b=>b.addEventListener("click",()=>set
 function _sod(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
 function _daysAgo(n){ const x=new Date(); x.setHours(0,0,0,0); x.setDate(x.getDate()-n); return x; }
 
-/* Kennzahlen der 4 Hero-Kacheln aus echten Daten */
-function heroStats(){
-  const today=_sod(new Date()).getTime(), yest=_daysAgo(1).getTime();
-  let profToday=0, profYest=0;
-  flips.forEach(f=>{ const d=_sod(f.date).getTime();
-    if(d===today) profToday+=flipProfit(f); else if(d===yest) profYest+=flipProfit(f); });
-  const d30=_daysAgo(30).getTime(), d60=_daysAgo(60).getTime();
-  let rev30=0, rev60=0;
-  flips.forEach(f=>{ const t=new Date(f.date).getTime();
-    if(t>=d30) rev30+=flipRevenue(f); else if(t>=d60) rev60+=flipRevenue(f); });
+/* Label des aktiven Zeitraum-Filters (treibt das ganze Dashboard) */
+function rangeLabel(){
+  if(filterMode==="month") return MONTHS[activeMonth]||"Monat";
+  const m={today:"Heute",week:"Diese Woche",year:"Dieses Jahr",all:"Gesamt"};
+  if(m[activeRange]) return m[activeRange];
+  const d=parseInt(activeRange); return isFinite(d)?(d+" Tage"):"Zeitraum";
+}
+/* aktueller Lager-/Bestell-Snapshot (nicht zeitgefiltert) */
+function heroStockStats(){
   let invVal=0, invCnt=0, openVal=0, openCnt=0;
   inventory.forEach(it=>{ const st=invStatus(it), q=it.qty||1, v=num(it.ek)*q;
     if(st==="stock"){ invVal+=v; invCnt+=q; }
     else if(st==="ordered"||st==="transit"){ openVal+=v; openCnt+=q; } });
-  return { profToday, profYest, rev30, rev60, invVal, invCnt, openVal, openCnt };
+  return { invVal, invCnt, openVal, openCnt };
 }
 function _trend(cur,prev){ if(!prev) return ""; const d=cur-prev, up=d>=0, p=Math.abs(d/prev*100);
   return `<span style="color:${up?'var(--accent)':'var(--danger)'};font-weight:700">${up?'▲':'▼'} ${p.toLocaleString('de-DE',{maximumFractionDigits:0})} %</span> `; }
 function renderHero(){
-  const s=heroStats(), set=(id,h)=>{ const el=$(id); if(el) el.innerHTML=h; };
-  set("#h-today", eur(s.profToday));
-  set("#h-today-sub", s.profYest ? `${_trend(s.profToday,s.profYest)}<span class="c-sub">ggü. gestern</span>` : `<span class="c-sub">heute</span>`);
-  set("#h-rev", eur(s.rev30));
-  set("#h-rev-sub", s.rev60 ? `${_trend(s.rev30,s.rev60)}<span class="c-sub">ggü. Vormonat</span>` : `<span class="c-sub">letzte 30 Tage</span>`);
-  set("#h-inv", eur(s.invVal));
-  set("#h-inv-sub", `<span class="c-sub">${s.invCnt} Artikel im Lager</span>`);
-  set("#h-open", eur(s.openVal));
-  set("#h-open-sub", `<span class="c-sub">${s.openCnt} Artikel unterwegs</span>`);
+  const stk=heroStockStats();
+  const view=flips.filter(f=>inFilter(f.date)), prev=flips.filter(f=>prevFilter(f.date));
+  const profit=view.reduce((s,f)=>s+flipProfit(f),0), revenue=view.reduce((s,f)=>s+flipRevenue(f),0);
+  const pProfit=prev.reduce((s,f)=>s+flipProfit(f),0), pRev=prev.reduce((s,f)=>s+flipRevenue(f),0);
+  const lbl=rangeLabel();
+  const set=(id,h)=>{ const el=$(id); if(el) el.innerHTML=h; };
+  const setT=(id,t)=>{ const el=$(id); if(el) el.textContent=t; };
+  setT("#h-today-label","Gewinn · "+lbl); set("#h-today", eur(profit));
+  set("#h-today-sub", (prev.length&&pProfit) ? `${_trend(profit,pProfit)}<span class="c-sub">ggü. ${cmpLabel()}</span>` : `<span class="c-sub">aus ${view.length} ${view.length===1?"Verkauf":"Verkäufen"}</span>`);
+  setT("#h-rev-label","Umsatz · "+lbl); set("#h-rev", eur(revenue));
+  set("#h-rev-sub", (prev.length&&pRev) ? `${_trend(revenue,pRev)}<span class="c-sub">ggü. ${cmpLabel()}</span>` : `<span class="c-sub">netto</span>`);
+  set("#h-inv", eur(stk.invVal));
+  set("#h-inv-sub", `<span class="c-sub">${stk.invCnt} Artikel im Lager</span>`);
+  set("#h-open", eur(stk.openVal));
+  set("#h-open-sub", `<span class="c-sub">${stk.openCnt} Artikel unterwegs</span>`);
 }
 
-/* Gewinn-Verlauf: Linien-Chart mit Zeitraum-Umschalter (7T/30T/1J) */
-let gvRange="30";
-function profitSeries(range){
+/* Gewinn-Verlauf: Linien-Chart, folgt dem globalen Zeitraum-Filter */
+function profitSeries(){
   const out=[];
-  if(range==="7"||range==="30"){ const n=range==="7"?7:30;
+  const monthly = (filterMode==="month" || activeRange==="year" || activeRange==="all" || parseInt(activeRange)>=365);
+  if(!monthly){
+    let n = (activeRange==="today"||activeRange==="week") ? 7 : (parseInt(activeRange)||30);
+    if(n>120) n=120;
     for(let i=n-1;i>=0;i--){ const d=_daysAgo(i); out.push({ t:d.getTime(), label:d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}), val:0 }); }
     flips.forEach(f=>{ const d=_sod(f.date).getTime(); const b=out.find(o=>o.t===d); if(b) b.val+=flipProfit(f); });
   } else { const now=new Date();
@@ -1578,8 +1585,8 @@ function lineChartSVG(pts,key){
     <circle cx="${lx}" cy="${ly}" r="3.6" fill="var(--accent)"/>${labels}</svg>`;
 }
 function renderGewinnVerlauf(){
-  const pts=profitSeries(gvRange), box=$("#gv-chart"); if(box) box.innerHTML=lineChartSVG(pts,"cum");
-  $$(".gv-range").forEach(b=>{ b.setAttribute("aria-selected", b.dataset.r===gvRange?"true":"false"); b.onclick=()=>{ gvRange=b.dataset.r; renderGewinnVerlauf(); }; });
+  const pts=profitSeries(), box=$("#gv-chart"); if(box) box.innerHTML=lineChartSVG(pts,"cum");
+  const lbl=$("#gv-period"); if(lbl) lbl.textContent=rangeLabel();
   const tot=$("#gv-total"); if(tot){ const sum=pts.reduce((s,o)=>s+(o.val||0),0);
     tot.innerHTML=`Gewinn im Zeitraum: <b style="color:${sum>=0?'var(--accent)':'var(--danger)'}">${sum>=0?'+':''}${eur(sum)}</b>`; }
 }
@@ -1606,7 +1613,7 @@ function renderAufmerksam(){
 /* Letzte Verkäufe / Letzte Bestellungen (zwei Tabellen) */
 function renderLetzteVerkaeufe(){
   const box=$("#lv-list"); if(!box) return;
-  const list=flips.slice().sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
+  const list=flips.filter(f=>inFilter(f.date)).sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
   if(!list.length){ box.innerHTML=`<p class="c-sub text-[13px]" style="padding:18px 6px;text-align:center">Noch keine Verkäufe.</p>`; return; }
   box.innerHTML=list.map(f=>{ const p=flipProfit(f), plat=PLATFORMS[f.platform]||PLATFORMS.ebay, pos=p>=0;
     return `<button type="button" class="t2-row" data-id="${f.id}"><span class="t2-name truncate">${escapeHtml(f.name)}</span><span class="t2-mid c-sub">${plat.label}</span><span class="t2-val" style="color:${pos?'var(--accent)':'var(--danger)'}">${pos?'+':''}${eur(p)}</span></button>`;

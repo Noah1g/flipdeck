@@ -947,7 +947,7 @@ body::before, body::after{ content:none !important; }
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.15</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.16</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1000,7 +1000,7 @@ body::before, body::after{ content:none !important; }
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.25.15</span>
+        <span class="nav-ver">v5.25.16</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -1095,8 +1095,8 @@ body::before, body::after{ content:none !important; }
     <div id="filter-slot-d"></div>
     <!-- Hero-Kennzahlen im Mockup-Stil -->
     <div class="hero-grid">
-      <div class="hero-card"><p class="hc-label">Gewinn heute</p><p id="h-today" class="hc-val">0,00 €</p><p id="h-today-sub" class="hc-sub"></p></div>
-      <div class="hero-card"><p class="hc-label">Umsatz · 30 Tage</p><p id="h-rev" class="hc-val">0,00 €</p><p id="h-rev-sub" class="hc-sub"></p></div>
+      <div class="hero-card"><p class="hc-label" id="h-today-label">Gewinn</p><p id="h-today" class="hc-val">0,00 €</p><p id="h-today-sub" class="hc-sub"></p></div>
+      <div class="hero-card"><p class="hc-label" id="h-rev-label">Umsatz</p><p id="h-rev" class="hc-val">0,00 €</p><p id="h-rev-sub" class="hc-sub"></p></div>
       <div class="hero-card"><p class="hc-label">Inventarwert</p><p id="h-inv" class="hc-val">0,00 €</p><p id="h-inv-sub" class="hc-sub"></p></div>
       <div class="hero-card"><p class="hc-label">Offener Bestellwert</p><p id="h-open" class="hc-val">0,00 €</p><p id="h-open-sub" class="hc-sub"></p></div>
     </div>
@@ -1106,11 +1106,7 @@ body::before, body::after{ content:none !important; }
       <div class="panel">
         <div class="panel-h">
           <h3>Gewinn-Verlauf</h3>
-          <div class="gv-seg">
-            <button type="button" class="gv-range" data-r="7">7 T</button>
-            <button type="button" class="gv-range" data-r="30" aria-selected="true">30 T</button>
-            <button type="button" class="gv-range" data-r="365">1 J</button>
-          </div>
+          <span id="gv-period" class="c-sub" style="font-size:12.5px;font-weight:600">30 Tage</span>
         </div>
         <div id="gv-chart"></div>
         <p id="gv-total"></p>
@@ -2199,7 +2195,7 @@ body::before, body::after{ content:none !important; }
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.15 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.16 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 

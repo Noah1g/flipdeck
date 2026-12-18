@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v141";   // v141 (App v5.25.15): neues Dashboard (Mockup-Stil) + app.js via no-store-Funktion (/app.js -> /api/appjs)
+const VERSION    = "flipdeck-v142";   // v142 (App v5.25.16): Dashboard folgt jetzt dem Zeitraum-Filter (Fix: Zahlen waren eingefroren)
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
