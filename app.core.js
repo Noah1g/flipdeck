@@ -1581,7 +1581,7 @@ function lineChartSVG(pts,key){
   pts.forEach((p,i)=>{ if(i%step===0||i===n-1) labels+=`<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="middle" fill="var(--sub)" style="font:600 11px system-ui,sans-serif">${p.label}</text>`; });
   const lx=X(n-1).toFixed(1), ly=Y(pts[n-1]?(pts[n-1][key]||0):0).toFixed(1);
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
-    <defs><linearGradient id="gvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".20"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="gvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".10"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
     ${grid}<path d="${area}" fill="url(#gvg)"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="${lx}" cy="${ly}" r="3.6" fill="var(--accent)"/>${labels}</svg>`;
 }

@@ -34,12 +34,12 @@
   --line:rgba(255,255,255,.08); --accent:#34D399; --accent-2:#10B981;
   --accent-soft:rgba(52,211,153,.12); --danger:#FB7185; --danger-soft:rgba(251,113,133,.14);
   --glow:rgba(52,211,153,.22); --accent-3:#7C8AFF;
-  /* --brand = Primär-/Interaktionsfarbe. EIN-AKZENT-DISZIPLIN (v5.25.21):
+  /* --brand = Primär-/Interaktionsfarbe. EIN-AKZENT-DISZIPLIN (v5.25.22):
      folgt dem Daten-Akzent, damit die ganze App (alle Paletten) mit EINER
      Akzentfarbe auskommt – wie das Mockup. (früher: var(--accent-3)) */
   --brand:var(--accent);
   --aura-1:var(--accent-3); --aura-2:#22D3EE; --aura-3:#A855F7;
-  --radius:16px; --radius-sm:12px; --nav-h:64px;
+  --radius:14px; --radius-sm:12px; --nav-h:64px;
 }
 *{ -webkit-tap-highlight-color:transparent; }
 html,body{ height:100%; }
@@ -50,14 +50,14 @@ body{
   -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
   letter-spacing:-.011em;
 }
-.tnum{ font-variant-numeric:tabular-nums; font-feature-settings:"tnum"; }
+.tnum{ font-variant-numeric:tabular-nums; font-feature-settings:"tnum"; font-weight:500; }
 .mono{ font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
 .shell{ width:100%; max-width:1240px; margin:0 auto; }
 /* Wortmarke „Flipdeck" – passt sich per currentColor an Dark/Light an */
-.wordmark{ font-family:"Inter",-apple-system,sans-serif; font-weight:800; letter-spacing:-.035em; color:var(--text); line-height:1; }
+.wordmark{ font-family:"Inter",-apple-system,sans-serif; font-weight:600; letter-spacing:-.02em; color:var(--text); line-height:1; }
 .wordmark .g{ color:var(--brand); }
 /* Cozy-Zahlen (Gewinn) – rund, freundlich, dominant */
-.cozy{ font-family:"Inter",-apple-system,sans-serif; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.025em; }
+.cozy{ font-family:"Inter",-apple-system,sans-serif; font-weight:500; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
 
 /* ===== Lebendiger, animierter Aurora-Hintergrund (mehrere bewegte Layer) ===== */
 .mesh{ position:fixed; inset:-30%; z-index:0; pointer-events:none;
@@ -922,14 +922,14 @@ body::before, body::after{ content:none !important; }
 @media(max-width:560px){ .hero-grid{ grid-template-columns:1fr; } }
 .hero-card{ background:var(--cell); border:1px solid var(--line); border-radius:var(--radius); padding:20px 20px 18px; }
 .hero-card .hc-label{ font-size:13px; color:var(--sub); font-weight:600; margin-bottom:10px; }
-.hero-card .hc-val{ font-size:clamp(26px,3.4vw,34px); font-weight:800; letter-spacing:-.025em; line-height:1; color:var(--text); }
+.hero-card .hc-val{ font-size:clamp(26px,3.4vw,33px); font-weight:500; letter-spacing:-.02em; line-height:1; color:var(--text); }
 .hero-card .hc-sub{ font-size:12.5px; margin-top:11px; }
 /* Hauptraster: Verlauf (breit) + Aufmerksamkeiten (schmal) */
 .dash-main{ display:grid; grid-template-columns:2fr 1fr; gap:14px; margin-bottom:14px; }
 @media(max-width:1000px){ .dash-main{ grid-template-columns:1fr; } }
 .panel{ background:var(--cell); border:1px solid var(--line); border-radius:var(--radius); padding:20px; }
 .panel-h{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; }
-.panel-h h3{ font-size:16px; font-weight:700; letter-spacing:-.01em; }
+.panel-h h3{ font-size:15px; font-weight:600; letter-spacing:-.01em; }
 /* Zeitraum-Umschalter */
 .gv-seg{ display:inline-flex; background:var(--cell-2); border:1px solid var(--line); border-radius:10px; padding:3px; gap:2px; }
 .gv-range{ border:0; background:transparent; color:var(--sub); font-size:12.5px; font-weight:600; padding:5px 11px; border-radius:7px; cursor:pointer; }
@@ -946,13 +946,13 @@ body::before, body::after{ content:none !important; }
 /* Zwei Tabellen (Letzte Verkäufe / Bestellungen) */
 .dash-tables{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
 @media(max-width:1000px){ .dash-tables{ grid-template-columns:1fr; } }
-.t2-head{ display:grid; grid-template-columns:1fr auto auto; gap:12px; padding:0 8px 10px; border-bottom:1px solid var(--line); font-size:11.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--sub); font-weight:600; }
+.t2-head{ display:grid; grid-template-columns:1fr auto auto; gap:12px; padding:0 8px 10px; border-bottom:1px solid var(--line); font-size:11.5px; color:var(--sub); font-weight:500; }
 .t2-row{ display:grid; grid-template-columns:1fr auto auto; gap:12px; align-items:center; width:100%; text-align:left; background:transparent; border:0; padding:13px 8px; cursor:pointer; }
 .t2-row + .t2-row{ border-top:1px solid var(--line); }
 .t2-row:hover{ background:var(--cell-2); }
 .t2-name{ font-size:14px; font-weight:600; color:var(--text); min-width:0; }
 .t2-mid{ font-size:13px; }
-.t2-val{ font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+.t2-val{ font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
 </style>
 </head>
 
@@ -974,7 +974,7 @@ body::before, body::after{ content:none !important; }
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.21</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.25.22</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1027,7 +1027,7 @@ body::before, body::after{ content:none !important; }
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.25.21</span>
+        <span class="nav-ver">v5.25.22</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -2225,7 +2225,7 @@ body::before, body::after{ content:none !important; }
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.21 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.25.22 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 
