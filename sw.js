@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v148";   // v148 (App v5.25.22): Mockup-Abgleich - leichte Zahlen (500 statt 700/800), Radius 14, nicht-uppercase Tabellenkoepfe, dezentere Chart-Flaeche, Wortmarke 600
+const VERSION    = "flipdeck-v149";   // v149 (App v5.26.0): Liquid-Glass-Look (wertig & dezent) + neue gruene Standard-Palette "Flipdeck Gruen"; grün-glasige Buttons/Segmente, Glas-Cards mit Lichtkante, schwebende Glas-Navigation
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
