@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v153";   // v153 (App v5.26.4): Rest-Tabs-Feinschliff - Verkaeufe-Mini-Kacheln als knackige Mini-Cards (Hairline+Innenlicht), primaere "Hinzufuegen"-Bars (Verkaeufe/Bestand/Fixkosten) mit gruenem Icon-Chip + schlanker
+const VERSION    = "flipdeck-v154";   // v154 (App v5.26.5): Gebuehren-Tab - zwei leere Full-Width-Banner (Marktplatz + Modus) zu einer kompakten Toolbar-Zeile mit schlanken Glas-Segment-Pills (Logo-Chips, gruener Glow-Outline) zusammengefasst; mobil schlank gestapelt
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;

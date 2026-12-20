@@ -312,13 +312,16 @@ body.has-save-error #save-error-bar{ transform:translate(-50%, 0); }
 
 /* Segmented-Umschalter (Gebührenrechner <-> Schnell-Check) — eigene Klasse, damit
    das globale .seg (Zeitraum-Filter, „pro Stück/gesamt", Login-Tabs) unberührt bleibt. */
-.calc-switch{ display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; background:color-mix(in srgb,var(--cell-2) 55%,transparent); border:1px solid var(--line); border-radius:16px; }
-.calc-switch button{ display:flex; align-items:center; justify-content:center; gap:7px; padding:11px 10px; border:0; border-radius:12px; background:transparent; color:var(--sub); font-size:13.5px; font-weight:650; cursor:pointer; transition:background .18s ease, color .18s ease; }
-.calc-switch button svg{ flex:0 0 auto; }
-.mk-logo{ width:19px; height:19px; border-radius:5px; background:#fff; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 auto; }
+/* v5.26.5 Gebühren-Toolbar: schlanke Glas-Segment-Pills statt zweier leerer Full-Width-Banner */
+.calc-toolbar{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.calc-switch{ display:inline-flex; gap:3px; padding:4px; background:color-mix(in srgb,var(--cell-2) 60%,transparent); border:1px solid color-mix(in srgb,#ffffff 7%,transparent); border-radius:14px; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+.calc-switch button{ display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:8px 16px; border:0; border-radius:10px; background:transparent; color:var(--sub); font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; transition:background .18s ease, color .18s ease, box-shadow .18s ease; }
+.calc-switch button svg{ flex:0 0 auto; width:15px; height:15px; }
+.mk-logo{ width:18px; height:18px; border-radius:5px; background:#fff; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 auto; }
 .mk-logo img{ width:100%; height:100%; object-fit:contain; }
 .calc-switch button:hover{ color:var(--text); }
-.calc-switch button[aria-selected="true"]{ background:color-mix(in srgb,var(--brand) 16%,transparent); color:var(--text); box-shadow:0 0 0 1px color-mix(in srgb,var(--brand) 40%,transparent) inset; }
+.calc-switch button[aria-selected="true"]{ background:color-mix(in srgb,var(--accent) 13%,var(--cell)); color:var(--text); box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 42%,transparent), 0 0 16px -5px color-mix(in srgb,var(--accent) 55%,transparent), inset 0 0 0 1px color-mix(in srgb,var(--accent) 12%,transparent); }
+@media (max-width:640px){ .calc-toolbar{ gap:8px; } .calc-switch{ flex:1 1 100%; } .calc-switch button{ flex:1; } }
 
 /* Verkäufe „Nach Produkt": gestapelte, aufklappbare Produkt-Gruppen */
 .grp-body{ display:flex; flex-direction:column; }
@@ -1109,7 +1112,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.4</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.5</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1162,7 +1165,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.26.4</span>
+        <span class="nav-ver">v5.26.5</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -1410,16 +1413,18 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
 
   <!-- ============ FEE CALC ============ -->
   <section id="calc-view" class="hidden shell px-4 py-6">
-    <!-- Marktplatz-Umschalter: eBay- vs Kaufland-Gebühren. Öffnet beim Tab-Wechsel
-         automatisch den Rechner deines Standard-Marktplatzes (Profil-Einstellung). -->
-    <div class="calc-switch mb-3" id="calc-market" role="tablist" aria-label="Marktplatz">
-      <button type="button" data-market="ebay" role="tab" aria-selected="true"><span class="mk-logo"><img src="./logos/ebay.png" alt="" loading="lazy"></span>eBay</button>
-      <button type="button" data-market="kaufland" role="tab" aria-selected="false"><span class="mk-logo"><img src="./logos/kaufland.png" alt="" loading="lazy"></span>Kaufland</button>
-    </div>
-    <!-- Umschalter: Standard = normaler Gebührenrechner · Schnell-Check optional -->
-    <div class="calc-switch mb-3" id="calc-mode" role="tablist" aria-label="Rechner-Modus">
-      <button type="button" data-mode="calc" role="tab" aria-selected="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h4"/></svg>Gebührenrechner</button>
-      <button type="button" data-mode="be" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>Lohnt sich der Kauf?</button>
+    <!-- v5.26.5: Marktplatz- & Modus-Umschalter in einer kompakten Toolbar-Zeile.
+         Marktplatz wählt die Gebührentabelle (eBay/Kaufland), Modus den Rechner.
+         Öffnet beim Tab-Wechsel automatisch den Standard-Marktplatz (Profil). -->
+    <div class="calc-toolbar mb-4">
+      <div class="calc-switch" id="calc-market" role="tablist" aria-label="Marktplatz">
+        <button type="button" data-market="ebay" role="tab" aria-selected="true"><span class="mk-logo"><img src="./logos/ebay.png" alt="" loading="lazy"></span>eBay</button>
+        <button type="button" data-market="kaufland" role="tab" aria-selected="false"><span class="mk-logo"><img src="./logos/kaufland.png" alt="" loading="lazy"></span>Kaufland</button>
+      </div>
+      <div class="calc-switch" id="calc-mode" role="tablist" aria-label="Rechner-Modus">
+        <button type="button" data-mode="calc" role="tab" aria-selected="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h4"/></svg>Gebührenrechner</button>
+        <button type="button" data-mode="be" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>Lohnt sich der Kauf?</button>
+      </div>
     </div>
     <!-- ===== Schnell-Check · Break-Even-Helfer für unterwegs (nur bei Umschaltung) =====
          Umgekehrte Frage zum Rechner: „Ich zahle X € — ab welchem VK lohnt es sich?" -->
@@ -2360,7 +2365,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.4 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.5 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 
