@@ -145,11 +145,12 @@ input[type=date].field::-webkit-calendar-picker-indicator{ filter:invert(.6); cu
 .tabs::-webkit-scrollbar{ display:none; }
 .tabs button{ position:relative; z-index:1; flex:0 0 auto; display:inline-flex; align-items:center; gap:8px; appearance:none; border:0; background:transparent; color:var(--sub); font-size:14.5px; font-weight:600; padding:11px 18px; border-radius:13px; cursor:pointer; white-space:nowrap; transition:color .2s ease, background .2s ease, box-shadow .2s ease, transform .15s ease; }
 .tabs button svg{ width:17px; height:17px; flex:0 0 auto; opacity:.85; transition:color .2s ease, opacity .2s ease; }
-.tabs button:not([aria-selected="true"]):hover{ color:var(--text); background:color-mix(in srgb,var(--brand) 14%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 24%, transparent), 0 6px 18px -10px color-mix(in srgb,var(--brand) 50%, transparent); transform:translateY(-1px); }
-.tabs button:not([aria-selected="true"]):hover svg{ color:var(--brand); opacity:1; }
+.tabs button:not([aria-selected="true"]):hover{ color:var(--text); background:color-mix(in srgb,#ffffff 6%, transparent); transform:translateY(-1px); }
+.tabs button:not([aria-selected="true"]):hover svg{ color:var(--text); opacity:1; }
 .tabs button[aria-selected="true"]{ color:var(--text); }
 .tabs button[aria-selected="true"] svg{ color:var(--brand); opacity:1; }
-.tab-thumb{ position:absolute; top:8px; bottom:8px; left:0; width:0; background:linear-gradient(135deg, color-mix(in srgb,var(--brand) 22%, transparent), color-mix(in srgb,var(--cell-2) 72%, transparent)); border:1px solid color-mix(in srgb,var(--brand) 34%, transparent); border-radius:13px; z-index:0; box-shadow:0 8px 22px -8px color-mix(in srgb,var(--brand) 55%,transparent), inset 0 1px 0 rgba(255,255,255,.07); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); transition:transform .28s cubic-bezier(.4,0,.2,1), width .28s cubic-bezier(.4,0,.2,1), opacity .2s ease; }
+/* aktiver Reiter: dunkles Glas-Pill mit grün glühender Outline (wie Buttons/Segmente) */
+.tab-thumb{ position:absolute; top:8px; bottom:8px; left:0; width:0; background:color-mix(in srgb,var(--accent) 12%, var(--cell)); border:1px solid color-mix(in srgb,var(--accent) 42%, transparent); border-radius:12px; z-index:0; box-shadow:0 0 16px -4px color-mix(in srgb,var(--accent) 45%,transparent), inset 0 0 0 1px color-mix(in srgb,var(--accent) 14%,transparent); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); transition:transform .28s cubic-bezier(.4,0,.2,1), width .28s cubic-bezier(.4,0,.2,1), opacity .2s ease; }
 
 .seg{ display:inline-flex; background:color-mix(in srgb,var(--cell) 55%,transparent); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:1px solid var(--line); border-radius:14px; padding:4px; gap:2px; flex-wrap:wrap; }
 .seg button{ appearance:none; border:0; cursor:pointer; background:transparent; color:var(--sub); font-size:13px; font-weight:600; padding:8px 13px; border-radius:11px; white-space:nowrap; transition:color .18s ease, background .18s ease, box-shadow .18s ease, transform .15s ease; }
@@ -431,14 +432,14 @@ body.has-save-error #save-error-bar{ transform:translate(-50%, 0); }
 /* =====================================================================
    RADICAL STRUCTURAL REDESIGN — Fixierte Glass-Nav + zentrierter Content
    ===================================================================== */
-html{ scroll-padding-top:96px; }
+html{ scroll-padding-top:108px; }
 
 /* Fixierte, schmale Glass-Navigation am oberen Rand */
+/* v5.26.3: Header = schwebende Glas-Command-Bar. Die fixe Hülle ist transparent;
+   das Glas + die Rundung sitzen auf .topnav-inner (floating). */
 .topnav{ position:fixed; top:0; left:0; right:0; z-index:50;
-  padding-top:env(safe-area-inset-top, 0px);   /* iPhone-Notch/Statusleiste im Standalone-Modus freihalten */
-  background:color-mix(in srgb, var(--bg) 60%, transparent);
-  -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%);
-  border-bottom:1px solid var(--line); box-shadow:0 8px 30px -18px rgba(0,0,0,.7); }
+  padding:env(safe-area-inset-top, 0px) 16px 0;   /* iPhone-Notch + seitlicher Float-Abstand */
+  background:transparent; border:0; box-shadow:none; }
 
 /* ===== LEISTUNGSMODUS =====================================================
    Ohne Grafikbeschleunigung berechnet die CPU jeden backdrop-filter-Blur bei
@@ -463,6 +464,7 @@ body.perf-mode .nav-profile,
 body.perf-mode .plat-trigger{ background:var(--cell-2) !important; }
 body.perf-mode .tabbar,
 body.perf-mode .topnav{ background:var(--bg) !important; }
+body.perf-mode .topnav-inner{ background:var(--cell) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
 body.perf-mode .menu,
 body.perf-mode .modal,
 body.perf-mode .ship-menu,
@@ -470,12 +472,17 @@ body.perf-mode .plat-menu{ background:var(--cell) !important; }
 body.perf-mode .overlay{ background:rgba(3,7,18,.82) !important; }
 body.perf-mode .modal,
 body.perf-mode .overlay{ animation:none !important; }
-.topnav-inner{ max-width:1640px; margin:0 auto; padding:0 26px; height:var(--nav-h);
-  display:flex; align-items:center; gap:20px; }
+.topnav-inner{ max-width:1500px; margin:12px auto 0; padding:0 14px 0 18px; height:var(--nav-h);
+  display:flex; align-items:center; gap:18px;
+  background:color-mix(in srgb, var(--cell) 72%, transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(160%); backdrop-filter:blur(22px) saturate(160%);
+  border:1px solid color-mix(in srgb,#ffffff 9%, transparent); border-radius:18px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 10px 34px -16px rgba(0,0,0,.75), 0 0 0 1px color-mix(in srgb,var(--accent) 7%, transparent); }
 
 /* LINKS · Logo (schrumpft nie -> Version/Beta brechen nicht um) */
 .nav-left{ display:flex; align-items:center; gap:10px; flex:0 0 auto; white-space:nowrap; position:relative; z-index:2; }
-.nav-ver{ display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; letter-spacing:.01em; color:var(--sub); white-space:nowrap; }
+.nav-ver{ display:inline-flex; align-items:center; gap:6px; font-size:10px; font-weight:700; letter-spacing:.02em; color:var(--sub); white-space:nowrap;
+  background:color-mix(in srgb,var(--cell-2) 60%, transparent); border:1px solid var(--line); border-radius:999px; padding:3px 8px; opacity:.85; }
 .nav-ver-b{ font-size:8.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--brand);
   background:color-mix(in srgb,var(--brand) 14%,transparent); border:1px solid color-mix(in srgb,var(--brand) 30%,transparent); border-radius:999px; padding:2px 6px; }
 .nav-badge{ font-size:9.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--sub);
@@ -488,9 +495,10 @@ body.perf-mode .overlay{ animation:none !important; }
 .topnav .tabs::-webkit-scrollbar{ display:none; }
 .topnav .tab-thumb{ top:6px; bottom:6px; }
 
-/* Bei knappem Platz: Reiter kompakter, bevor gescrollt werden muss */
-@media (max-width:1240px){
-  .topnav-inner{ gap:12px; padding:0 18px; }
+/* Bei knappem Platz: Reiter kompakter, bevor gescrollt werden muss (v5.26.3:
+   frueher ausgeloest, damit alle 7 Reiter in die Float-Bar passen) */
+@media (max-width:1400px){
+  .topnav-inner{ gap:14px; padding:0 12px 0 16px; }
   .topnav .tabs button{ padding:10px 13px; font-size:13.5px; gap:6px; }
 }
 @media (max-width:1100px){
@@ -506,24 +514,24 @@ body.perf-mode .overlay{ animation:none !important; }
   color:var(--sub); display:flex; align-items:center; justify-content:center; transition:all .16s ease; flex:0 0 auto; }
 .nav-icon:disabled{ opacity:.32; cursor:default; transform:none; box-shadow:none; }
 .nav-icon:disabled:hover{ color:var(--sub); border-color:var(--line); transform:none; box-shadow:none; }
-.nav-icon:hover{ color:var(--text); border-color:color-mix(in srgb,var(--brand) 50%,transparent); transform:translateY(-1px); box-shadow:0 8px 22px -12px color-mix(in srgb,var(--brand) 60%,transparent); }
-.nav-profile{ display:flex; align-items:center; gap:10px; background:color-mix(in srgb,var(--cell-2) 55%,transparent);
-  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:1px solid var(--line); border-radius:13px;
-  padding:5px 14px 5px 5px; cursor:pointer; color:var(--text); transition:all .16s ease; max-width:230px; }
-.nav-profile:hover{ border-color:color-mix(in srgb,var(--brand) 45%,transparent); transform:translateY(-1px); box-shadow:0 10px 26px -14px color-mix(in srgb,var(--brand) 60%,transparent); }
+.nav-icon:hover{ color:var(--text); border-color:color-mix(in srgb,var(--accent) 45%,transparent); transform:translateY(-1px); box-shadow:0 0 16px -6px color-mix(in srgb,var(--accent) 50%,transparent); }
+.nav-profile{ display:flex; align-items:center; gap:9px; background:color-mix(in srgb,var(--cell) 60%,transparent);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border:1px solid color-mix(in srgb,#ffffff 8%,transparent); border-radius:999px;
+  padding:4px 13px 4px 4px; cursor:pointer; color:var(--text); transition:all .16s ease; max-width:230px; }
+.nav-profile:hover{ border-color:color-mix(in srgb,var(--accent) 42%,transparent); transform:translateY(-1px); box-shadow:0 0 18px -6px color-mix(in srgb,var(--accent) 50%,transparent); }
 .nav-profile #nav-username{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 /* Edleres Profilbild: Brand-Ring + Glow + Live-Status-Punkt */
 .nav-ava-wrap{ position:relative; display:inline-flex; flex:0 0 auto; }
-.nav-profile .avatar{ border:0; box-shadow:none;
-  background:color-mix(in srgb,var(--brand) 32%, var(--cell-2)); color:#fff; font-weight:800; letter-spacing:.01em; }
-.nav-dot{ position:absolute; right:-1px; bottom:-1px; width:11px; height:11px; border-radius:50%; background:#22C55E;
-  border:2.5px solid var(--bg); box-shadow:0 0 9px rgba(34,197,94,.9); }
+.nav-profile .avatar{ border:0; box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%, transparent);
+  background:color-mix(in srgb,var(--accent) 30%, var(--cell-2)); color:#fff; font-weight:800; letter-spacing:.01em; }
+.nav-dot{ position:absolute; right:-1px; bottom:-1px; width:11px; height:11px; border-radius:50%; background:var(--accent);
+  border:2.5px solid var(--bg); box-shadow:0 0 9px color-mix(in srgb,var(--accent) 80%, transparent); }
 .nav-logout{ appearance:none; cursor:pointer; background:transparent; border:1px solid var(--line); color:var(--sub);
   border-radius:11px; padding:9px 14px; font-size:13.5px; font-weight:600; transition:all .16s ease; flex:0 0 auto; }
 .nav-logout:hover{ color:var(--text); border-color:color-mix(in srgb,var(--danger) 45%,transparent); background:var(--danger-soft); }
 
 /* Zentrierter Haupt-Container – klärt die fixe Nav, großzügiger Whitespace */
-.app-main{ max-width:1640px; margin:0 auto; padding:calc(var(--nav-h) + env(safe-area-inset-top, 0px) + 30px) 26px calc(48px + env(safe-area-inset-bottom, 0px)); }
+.app-main{ max-width:1640px; margin:0 auto; padding:calc(var(--nav-h) + env(safe-area-inset-top, 0px) + 42px) 26px calc(48px + env(safe-area-inset-bottom, 0px)); }
 .app-main > section.shell, .app-main > footer.shell{ max-width:none; }
 /* Breite Desktop-Screens besser ausnutzen: mehr Spalten statt Leerraum */
 @media (min-width:1280px){ #inv-list{ grid-template-columns:repeat(3,1fr); } }
@@ -541,13 +549,13 @@ body.perf-mode .overlay{ animation:none !important; }
   .nav-profile #nav-username{ display:block; }
   .nav-left .nav-ver{ display:inline-flex; }
   .topnav .tabs button{ padding:10px 13px; font-size:13.5px; }
-  .app-main{ padding-top:calc(152px + env(safe-area-inset-top, 0px)); padding-left:16px; padding-right:16px; }
+  .app-main{ padding-top:calc(168px + env(safe-area-inset-top, 0px)); padding-left:16px; padding-right:16px; }
   .nav-icon{ width:36px; height:36px; }
   .nav-logout{ padding:8px 11px; font-size:12.5px; }
 }
 @media (max-width:480px){
   .nav-profile #nav-username{ display:none; }
-  .app-main{ padding-top:calc(142px + env(safe-area-inset-top, 0px)); }
+  .app-main{ padding-top:calc(158px + env(safe-area-inset-top, 0px)); }
 }
 @media (prefers-reduced-motion:reduce){ *{ animation:none !important; transition:none !important; } .marquee-track{ animation:none !important; } }
 
@@ -787,7 +795,7 @@ body.no-images .ms-head .thumb{ display:none !important; }
 
 /* ===== Einstellungs-Hub: Seitenleiste + Panels (v5.6) ===== */
 .settings-hub{ display:grid; grid-template-columns:248px 1fr; gap:18px; align-items:start; }
-.settings-nav{ display:flex; flex-direction:column; gap:4px; position:sticky; top:calc(var(--nav-h) + env(safe-area-inset-top,0px) + 22px); }
+.settings-nav{ display:flex; flex-direction:column; gap:4px; position:sticky; top:calc(var(--nav-h) + env(safe-area-inset-top,0px) + 34px); }
 .settings-navi{ display:flex; align-items:center; gap:12px; text-align:left; width:100%; padding:10px 12px; border-radius:14px;
   border:1px solid transparent; background:transparent; color:var(--sub); cursor:pointer; transition:background .15s ease, border-color .15s ease, color .15s ease; }
 .settings-navi:hover{ background:color-mix(in srgb,var(--cell-2) 60%,transparent); color:var(--text); }
@@ -1089,7 +1097,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.2</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.3</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1142,7 +1150,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.26.2</span>
+        <span class="nav-ver">v5.26.3</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -2340,7 +2348,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.2 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.3 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 
