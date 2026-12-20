@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v155";   // v155 (App v5.26.6): Login-Screen aufgewertet - schwebende Frosted-Glas-Card (Light-Edge, Float-Shadow, gruener Hairline-Ring), App-Icon mit dezentem Glow-Ring, Segment-Toggle mit klarem Track; scoped auf #login-view, JS unberuehrt
+const VERSION    = "flipdeck-v156";   // v156 (App v5.26.8): Steuer-Grenzen-Monitor (Geschaeft-Tab: DAC7 30/2.000 EUR Privat, KU 25k/100k, gewerblich nur Umsatz-Info) + Marktplatz-Anbindung-Teaser-Karte + Mobile-Feinschliff (Uebersicht 2x2, Verkaeufe/Fixkosten-KPIs)
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;

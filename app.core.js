@@ -1513,6 +1513,7 @@ function setSettingsCat(cat){ if(!document.querySelector('[data-spanel="'+cat+'"
   $$("#settings-nav .settings-navi").forEach(b=>b.classList.toggle("is-active", b.dataset.scat===cat));
   $$(".settings-panel").forEach(p=>p.classList.toggle("hidden", p.dataset.spanel!==cat));
   if(cat==="daten"){ renderSnapshots(); renderInvFormatStatus(); }
+  if(cat==="geschaeft" && typeof renderTaxLimits==="function"){ renderTaxLimits(); }
   try{ Store.set(uKey("setcat"), cat); }catch(e){} }
 $$("#settings-nav .settings-navi").forEach(b=>b.addEventListener("click",()=>setSettingsCat(b.dataset.scat)));
 /* ===== NEU v5.25.14: Dashboard im Mockup-Stil ========================== */
@@ -3239,7 +3240,7 @@ function openAccountSetup(){
     Store.set(uKey("accttype"), acctType);
     Store.set(uKey("onboarded"),"1");
     DB.saveTaxCfg({ kuMode, defaultUstRate, defaultPlatform, acctType, onboarded:true });
-    applyTaxUI(); calc(); renderInventory(); renderBreakEven();
+    applyTaxUI(); calc(); renderInventory(); renderBreakEven(); if(typeof renderTaxLimits==="function") renderTaxLimits();
     $("#modal-root").innerHTML=""; showToast("✓ Standardwerte gespeichert"); startTourIfNew();
   });
 }
@@ -3861,6 +3862,58 @@ function reportFlips(key){
   return flips.filter(f=>{ const d=new Date(f.date); return d.getFullYear()===y && d.getMonth()===m; })
               .sort((a,b)=>new Date(b.date)-new Date(a.date));
 }
+
+/* =====================================================================
+   STEUER-GRENZEN-MONITOR (v5.26.8) — zeigt je nach Verkäufer-Typ, wo der
+   Umsatz/die Verkaufszahl gegenüber den gesetzlichen Schwellen steht:
+   - Privat: DAC7-Meldung ab 30 Verkäufen oder 2.000 € / Jahr
+   - Kleinunternehmer §19: Vorjahr ≤ 25.000 €, laufendes Jahr ≤ 100.000 €
+   - Gewerblich (Regelbesteuerung): keine Grenze -> nur Umsatz-Info
+   Richtwerte, keine Steuerberatung. Basis: erfasste Verkäufe (ohne Retouren).
+   ===================================================================== */
+function taxYearStats(y){
+  let rev=0, cnt=0;
+  flips.forEach(f=>{ if(f.returned) return; if(new Date(f.date).getFullYear()!==y) return; rev+=flipRevenue(f); cnt++; });
+  return { rev, cnt };
+}
+function taxLimitBar(label, val, max, valText){
+  const ratio = max>0 ? val/max : 0;
+  const w = Math.min(100, Math.max(2, ratio*100));
+  const over = ratio>=1, warn = ratio>=0.7;
+  const col = over ? "var(--danger)" : (warn ? "#E8B339" : "var(--accent)");
+  const note = over ? "Grenze erreicht/überschritten" : (warn ? "nähert sich der Grenze" : "im grünen Bereich");
+  return `<div class="mb-3.5">
+    <div class="flex items-center justify-between gap-2 mb-1"><span class="label" style="margin:0">${label}</span><span class="tnum text-[13px] font-semibold" style="color:${col}">${valText}</span></div>
+    <div style="height:7px;border-radius:4px;background:var(--line);overflow:hidden"><div style="height:100%;width:${w}%;background:${col};border-radius:4px;transition:width .35s ease"></div></div>
+    <p class="text-[11px] mt-1" style="color:${over?'var(--danger)':'var(--sub)'}">${note}</p>
+  </div>`;
+}
+function renderTaxLimits(){
+  const card=$("#taxlimit-card"); if(!card) return;
+  const typeEl=$("#taxlimit-type"), introEl=$("#taxlimit-intro"), box=$("#taxlimit-bars");
+  const yr=new Date().getFullYear();
+  const cur=taxYearStats(yr), prev=taxYearStats(yr-1);
+  let label="", intro="", rows="";
+  if(acctType==="privat"){
+    label="Privat";
+    intro=`Als Privatverkäufer melden dich die Plattformen ab <b>30 Verkäufen</b> oder <b>2.000 € Umsatz</b> pro Jahr ans Finanzamt (DAC7). Darüber kann ein Gewerbe nötig werden.`;
+    rows = taxLimitBar(`Verkäufe ${yr}`, cur.cnt, 30, `${cur.cnt} / 30`)
+         + taxLimitBar(`Umsatz ${yr}`, cur.rev, 2000, `${eur(cur.rev)} / ${eur(2000)}`);
+  } else if(kuMode){
+    label="Kleinunternehmer §19";
+    intro=`Kleinunternehmer bleibst du, solange der <b>Vorjahresumsatz 25.000 €</b> und der <b>laufende Umsatz 100.000 €</b> nicht überschritten werden. Darüber giltst du als regelbesteuert.`;
+    rows = taxLimitBar(`Umsatz ${yr-1} · Vorjahr`, prev.rev, 25000, `${eur(prev.rev)} / ${eur(25000)}`)
+         + taxLimitBar(`Umsatz ${yr} · laufend`, cur.rev, 100000, `${eur(cur.rev)} / ${eur(100000)}`);
+  } else {
+    label="Gewerblich · Regelbesteuerung";
+    intro=`Regelbesteuert — keine Umsatzgrenze. Dein Umsatz ${yr} zur Info:`;
+    rows = `<div class="flex items-center justify-between gap-2 rounded-[12px] px-4 py-3" style="background:var(--cell-2);border:1px solid var(--line)"><span class="label" style="margin:0">Umsatz ${yr}</span><span class="tnum text-[16px] font-semibold">${eur(cur.rev)}</span></div>`;
+  }
+  typeEl.textContent=label;
+  introEl.innerHTML=intro;
+  box.innerHTML=rows;
+}
+
 /* =====================================================================
    AUSWERTUNG — ein Tab, zwei Zeiträume (Monat / Jahr).
    Statt zweier konkurrierender Bereiche steuert EIN Zeitraum-Umschalter

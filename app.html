@@ -942,7 +942,24 @@ body::before, body::after{ content:none !important; }
 /* Hero-Kacheln */
 .hero-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:14px; }
 @media(max-width:1000px){ .hero-grid{ grid-template-columns:repeat(2,1fr); } }
-@media(max-width:560px){ .hero-grid{ grid-template-columns:1fr; } }
+/* v5.26.7 Mobile: KPI-Cards als kompaktes 2x2-Raster statt hoher Full-Width-Bloecke */
+@media(max-width:560px){
+  .hero-grid{ grid-template-columns:repeat(2,1fr); gap:10px; }
+  .hero-card{ padding:15px 14px 14px; }
+  .hero-card .hc-label{ font-size:12px; line-height:1.3; min-height:2.6em; margin-bottom:6px; }
+  .hero-card .hc-val{ font-size:clamp(19px,5.4vw,24px); }
+  .hero-card .hc-sub{ font-size:11.5px; margin-top:7px; }
+  /* Verkaeufe-Mini-Kacheln (3er-Reihe): einheitlich kleiner + umbruchsicher,
+     damit "0,00 €" nicht in die zweite Zeile faellt */
+  .mstat{ padding:11px 9px !important; }
+  .mstat .label{ font-size:10.5px; }
+  #tk-rev, #tk-profit, #tk-margin{ font-size:15px !important; white-space:nowrap; letter-spacing:-.01em; }
+  /* Fixkosten-KPIs: statt 3 hoher Full-Width-Bloecke ein kompakter 3er-Strip */
+  #fx-kpis{ grid-template-columns:repeat(3,1fr) !important; gap:8px !important; }
+  #fx-kpis .cell{ padding:11px 9px !important; }
+  #fx-kpis .label{ font-size:10px; line-height:1.25; min-height:2.5em; margin-bottom:5px; }
+  #fx-kpis .tnum{ font-size:15px !important; white-space:nowrap; letter-spacing:-.015em; }
+}
 .hero-card{ background:var(--cell); border:1px solid var(--line); border-radius:var(--radius); padding:20px 20px 18px; }
 .hero-card .hc-label{ font-size:13px; color:var(--sub); font-weight:600; margin-bottom:10px; }
 .hero-card .hc-val{ font-size:clamp(26px,3.4vw,33px); font-weight:500; letter-spacing:-.02em; line-height:1; color:var(--text); }
@@ -1122,6 +1139,30 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
 }
 #login-view #auth-switch button{ padding:10px 14px !important; font-size:13.5px !important; }
 
+/* ===== MARKTPLATZ-ANBINDUNG v5.26.8 — Integrations-Karten (Geschäft-Settings) ===== */
+.intg-list{ display:flex; flex-direction:column; gap:10px; }
+.intg-row{ display:flex; align-items:center; gap:13px; padding:13px 14px; border-radius:14px;
+  background:color-mix(in srgb,var(--cell-2) 70%, transparent); border:1px solid color-mix(in srgb,#ffffff 7%, transparent); }
+.intg-row.is-next{ border-color:color-mix(in srgb,var(--accent) 38%, transparent);
+  box-shadow:0 0 18px -8px color-mix(in srgb,var(--accent) 45%, transparent), inset 0 0 0 1px color-mix(in srgb,var(--accent) 10%, transparent); }
+.intg-logo{ flex:0 0 auto; width:38px; height:38px; border-radius:10px; background:#fff; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; }
+.intg-logo img{ width:100%; height:100%; object-fit:contain; padding:5px; box-sizing:border-box; }
+.intg-logo.svg{ background:color-mix(in srgb,var(--accent) 14%, transparent); color:var(--accent); }
+.intg-logo.svg svg{ width:20px; height:20px; }
+.intg-meta{ flex:1 1 auto; min-width:0; }
+.intg-name{ font-weight:650; font-size:14px; letter-spacing:-.01em; }
+.intg-desc{ color:var(--sub); font-size:12px; margin-top:1px; line-height:1.3; }
+.intg-status{ flex:0 0 auto; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap;
+  padding:3px 9px; border-radius:999px; color:var(--sub); background:color-mix(in srgb,var(--cell) 70%, transparent); border:1px solid var(--line); }
+.intg-status.next{ color:var(--accent); background:color-mix(in srgb,var(--accent) 12%, transparent); border-color:color-mix(in srgb,var(--accent) 32%, transparent); }
+.intg-btn{ flex:0 0 auto; padding:8px 15px !important; font-size:13px; }
+.intg-btn:disabled{ opacity:.45; cursor:not-allowed; }
+@media(max-width:560px){
+  .intg-row{ flex-wrap:wrap; }
+  .intg-meta{ flex:1 1 55%; }
+  .intg-btn{ flex:1 1 100%; margin-top:4px; }
+}
+
 /* 8 · TEMPORÄR (v5.26.2): Paletten-Umschalter ausgeblendet, während wir den
    Main-Colourway (Flipdeck Grün) optimieren. applyTheme erzwingt derzeit "moss".
    Zum Reaktivieren: diese Regel entfernen + applyTheme-Zeile zurücksetzen. */
@@ -1147,7 +1188,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.6</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.8</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1200,7 +1241,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.26.6</span>
+        <span class="nav-ver">v5.26.8</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -1916,7 +1957,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
 
   <!-- ============ FIXKOSTEN (v1.5) ============ -->
   <section id="fix-view" class="hidden shell px-4 py-6">
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+    <div id="fx-kpis" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
       <div class="cell p-4"><p class="label mb-2">Ausgaben / Monat</p><p id="fx-total" class="tnum font-bold text-[24px]">0,00 €</p></div>
       <div class="cell p-4"><p class="label mb-2">Ausgaben / Paket</p><p id="fx-perpkg" class="tnum font-bold text-[24px]">0,00 €</p></div>
       <div class="cell p-4"><p class="label mb-2" data-i18n="fix.algo">Zielmarge <span class="info-i" data-tip="Deine gewünschte Gewinn-Marge pro verkauftem Artikel. Sie bestimmt den vorgeschlagenen Ziel-Verkaufspreis (Ziel-VK) im Bestand und ab wann ein Deal als „gesund" gilt. Direkt hier im Fixkosten-Tab unter „Zielmarge" einstellbar. Standard 15 %.">i</span></p><p id="fx-target" class="tnum c-accent font-bold text-[24px]">0,0 %</p></div>
@@ -2226,11 +2267,54 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       </div>
         </div>
         <div class="settings-panel hidden" data-spanel="geschaeft">
+      <!-- Marktplatz-Anbindung: automatischer Verkaufs-Import (in Vorbereitung, eBay zuerst) -->
+      <div class="cell p-5 md:col-span-2">
+        <div class="flex items-center gap-2.5 mb-1.5 flex-wrap">
+          <h3 class="text-[17px] font-semibold tracking-tight">Marktplatz-Anbindung</h3>
+          <span class="pill pill-warn" style="padding:2px 9px;font-size:11px">In Vorbereitung</span>
+        </div>
+        <p class="c-sub text-[12.5px] leading-relaxed mb-4">Verbinde deine Konten, damit Flipdeck <b>Verkäufe automatisch importiert</b> — inkl. Gebühren, Versand und Gewinn pro Artikel. eBay kommt zuerst, danach Kaufland und das DHL-Label.</p>
+        <div class="intg-list">
+          <div class="intg-row is-next">
+            <span class="intg-logo"><img src="./logos/ebay.png" alt="" loading="lazy"></span>
+            <div class="intg-meta"><p class="intg-name">eBay</p><p class="intg-desc">Verkäufe &amp; Stornos automatisch importieren</p></div>
+            <span class="intg-status next">Als Nächstes</span>
+            <button type="button" class="btn-ghost intg-btn" id="intg-ebay" disabled>Verbinden</button>
+          </div>
+          <div class="intg-row">
+            <span class="intg-logo"><img src="./logos/kaufland.png" alt="" loading="lazy"></span>
+            <div class="intg-meta"><p class="intg-name">Kaufland</p><p class="intg-desc">Verkäufe automatisch importieren</p></div>
+            <span class="intg-status">Geplant</span>
+            <button type="button" class="btn-ghost intg-btn" id="intg-kaufland" disabled>Verbinden</button>
+          </div>
+          <div class="intg-row">
+            <span class="intg-logo svg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg></span>
+            <div class="intg-meta"><p class="intg-name">DHL Business</p><p class="intg-desc">Versand-Label direkt aus offenen Bestellungen</p></div>
+            <span class="intg-status">Geplant</span>
+            <button type="button" class="btn-ghost intg-btn" id="intg-dhl" disabled>Verbinden</button>
+          </div>
+        </div>
+        <p class="c-sub text-[11.5px] leading-relaxed mt-3.5" style="display:flex;gap:7px;align-items:flex-start">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;margin-top:1px"><rect x="3" y="11" width="18" height="11" rx="2.5"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Läuft <b>serverseitig &amp; sicher</b> — deine Zugangsdaten landen nie im Browser. Du verbindest dein Konto über den offiziellen Login (OAuth), ohne Passwort-Weitergabe.</span></p>
+      </div>
+
       <!-- Steuerstatus, Standard-MwSt-Satz und Standard-Verkaufsplattform -->
       <div class="cell p-5 md:col-span-2">
         <h3 class="text-[17px] font-semibold mb-1.5 tracking-tight">Steuer &amp; Verkauf</h3>
         <p class="c-sub text-[12.5px] mb-4">Steuerstatus, MwSt.-Satz und Standard-Plattform — wird im Verkaufs-Dialog und bei den eBay-Gebühren automatisch vorausgewählt.</p>
         <button id="reopen-setup" class="btn-ghost w-full">Einstellungen öffnen</button>
+      </div>
+
+      <!-- Steuer-Grenzen-Monitor: je nach Verkäufer-Typ Stand vs. gesetzliche Schwellen (DAC7 / §19). Gefüllt von renderTaxLimits(). -->
+      <div class="cell p-5 md:col-span-2" id="taxlimit-card">
+        <div class="flex items-center gap-2.5 mb-1.5 flex-wrap">
+          <h3 class="text-[17px] font-semibold tracking-tight">Steuer-Grenzen</h3>
+          <span id="taxlimit-type" class="pill" style="padding:2px 9px;font-size:11px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)">—</span>
+        </div>
+        <p id="taxlimit-intro" class="c-sub text-[12.5px] leading-relaxed mb-4">Wo du dieses Jahr gegenüber den gesetzlichen Grenzen stehst.</p>
+        <div id="taxlimit-bars"></div>
+        <p class="c-sub text-[11px] leading-relaxed mt-1" style="opacity:.85">Richtwerte zur Orientierung, keine Steuerberatung. Grundlage: deine erfassten Verkäufe (ohne Retouren).</p>
       </div>
 
       <!-- Marktplätze: welche im Verkauf-Dialog zur Auswahl stehen -->
@@ -2400,7 +2484,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.6 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.8 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 
