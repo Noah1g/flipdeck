@@ -5,7 +5,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net; manifest-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#071A13" />
+    <meta name="theme-color" content="#060911" />
     <title>Flipdeck — Reselling Hub</title>
     <link rel="icon" type="image/png" href="./logos/emb-2db4922c6e.png" />
     <link rel="apple-touch-icon" href="./logos/emb-5ad8a083c4.png" />
@@ -30,10 +30,10 @@
            Alle Farben sind Variablen und werden zur Laufzeit von applyPalette()
            gesetzt. Hier nur die Default-/Fallback-Palette (Slate · Emerald). */
         :root{
-  --bg:#071A13; --cell:#0C2419; --cell-2:#113121; --text:#EAF6EC; --sub:#86A89A;
-  --line:rgba(255,255,255,.08); --accent:#29A87A; --accent-2:#145C43;
-  --accent-soft:rgba(41,168,122,.14); --danger:#FB7185; --danger-soft:rgba(251,113,133,.14);
-  --glow:rgba(41,168,122,.26); --accent-3:#91DDB5;
+  --bg:#060911; --cell:#0B1120; --cell-2:#121A2E; --text:#F8FAFC; --sub:#94A3B8;
+  --line:rgba(255,255,255,.08); --accent:#29A87A; --accent-2:#176E50;
+  --accent-soft:rgba(41,168,122,.13); --danger:#FB7185; --danger-soft:rgba(251,113,133,.14);
+  --glow:rgba(41,168,122,.42); --accent-3:#91DDB5;
   /* --brand = Primär-/Interaktionsfarbe. EIN-AKZENT-DISZIPLIN (v5.25.22):
      folgt dem Daten-Akzent, damit die ganze App (alle Paletten) mit EINER
      Akzentfarbe auskommt – wie das Mockup. (früher: var(--accent-3)) */
@@ -954,39 +954,38 @@ body::before, body::after{ content:none !important; }
 .t2-mid{ font-size:13px; }
 .t2-val{ font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
 
-/* ===== LIQUID GLASS v5.26 — wertig & dezent (grün) ======================
-   Premium-Dark wie die Dashboard-Inspo: sanfte Tiefe, leicht durchscheinende
-   Glas-Flächen mit weicher Lichtkante & Schwebeschatten, grün-glasige Buttons.
-   Kommt NACH dem Clean-Refresh/Politur-Block -> gewinnt (teils via !important).
-   Kein animierter Aurora (bleibt aus); nur statische, ruhige Tiefe. */
+/* ===== LIQUID GLASS v5.26.1 — NEUTRALE Basis, Grün nur Akzent + Glow-Outlines
+   Fix (User 2026-12-20): Hintergrund & Flächen sind wieder NEUTRAL dunkel
+   (klarer Kontrast!), NICHT grün. Grün erscheint nur (a) als Akzent dort, wo er
+   vorher war (Zahlen, aktive Zustände, Icons, Fokus-Ring) und (b) als sanft
+   glühende OUTLINE auf Buttons/Bannern & aktiven Pills. Kein grün „tapeziertes"
+   Tool. Kein animierter Aurora. */
 
-/* 1 · Ruhige, statische Hintergrund-Tiefe (kein Flimmern) */
+/* 1 · Neutrale Tiefe; nur ein Hauch grüner Halo ganz oben */
 body{
   background:
-    radial-gradient(120% 80% at 50% -12%, color-mix(in srgb,var(--accent) 13%, transparent), transparent 56%),
-    radial-gradient(90% 60% at 100% -4%, color-mix(in srgb,var(--accent-3) 9%, transparent), transparent 52%),
-    radial-gradient(100% 70% at 0% 104%, color-mix(in srgb,var(--accent-2) 16%, transparent), transparent 58%),
+    radial-gradient(120% 60% at 50% -18%, color-mix(in srgb,var(--accent) 6%, transparent), transparent 52%),
     var(--bg);
   background-attachment:fixed;
 }
 
-/* 2 · Glas-Flächen: durchscheinend, weiche Kante, sanfter Schwebeschatten */
+/* 2 · Neutrale Frosted-Glass-Cards (KEIN grüner Fill) — Tiefe via Lichtkante+Schatten */
 .cell,.hero-card,.panel,.inv-card{
   position:relative;
   background:linear-gradient(168deg,
-      color-mix(in srgb,var(--cell-2) 80%, transparent),
-      color-mix(in srgb,var(--cell) 74%, transparent)) !important;
-  -webkit-backdrop-filter:blur(16px) saturate(145%); backdrop-filter:blur(16px) saturate(145%);
-  border:1px solid color-mix(in srgb,#ffffff 9%, transparent) !important;
+      color-mix(in srgb,var(--cell-2) 58%, transparent),
+      color-mix(in srgb,var(--cell) 88%, transparent)) !important;
+  -webkit-backdrop-filter:blur(14px) saturate(120%); backdrop-filter:blur(14px) saturate(120%);
+  border:1px solid color-mix(in srgb,#ffffff 8%, transparent) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.08),
-    0 1px 2px rgba(0,0,0,.22),
-    0 26px 54px -34px rgba(0,0,0,.80) !important;
+    inset 0 1px 0 rgba(255,255,255,.06),
+    0 1px 2px rgba(0,0,0,.28),
+    0 24px 52px -34px rgba(0,0,0,.85) !important;
 }
-/* feine Lichtkante oben-links (Glas-Glanz) */
+/* feine, NEUTRALE Lichtkante oben-links (Glas-Glanz) */
 .cell::before,.hero-card::before,.panel::before,.inv-card::before{
   content:"" !important; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none; z-index:0;
-  background:linear-gradient(150deg, rgba(255,255,255,.16), rgba(255,255,255,.02) 42%, transparent 72%);
+  background:linear-gradient(150deg, rgba(255,255,255,.14), rgba(255,255,255,.02) 42%, transparent 72%);
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite:xor; mask-composite:exclude;
 }
@@ -996,57 +995,60 @@ body{
   box-shadow:0 1px 2px rgba(0,0,0,.05), 0 18px 40px -30px rgba(0,0,0,.35) !important; }
 .light .cell::before,.light .hero-card::before,.light .panel::before,.light .inv-card::before{ content:none !important; }
 
-/* 3 · Primär-Buttons: grün-glasig, leichte Tiefe & Glow (3D-liquid, aber legibel) */
+/* 3 · Primär-Buttons/Banner: dunkel + SMOOTH grün glühende Outline (kein grüner Slab) */
 .btn-accent{
   background:linear-gradient(180deg,
-      color-mix(in srgb,var(--accent) 74%, #04140d),
-      color-mix(in srgb,var(--accent-2) 88%, #000)) !important;
-  color:#fff !important; font-weight:600; border:0 !important;
+      color-mix(in srgb,var(--accent) 14%, var(--cell-2)),
+      color-mix(in srgb,var(--accent) 6%, var(--cell))) !important;
+  color:#EAFBF3 !important; font-weight:600;
+  border:1px solid color-mix(in srgb,var(--accent) 55%, transparent) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.26),
-    inset 0 -12px 22px -16px rgba(0,0,0,.55),
-    0 12px 28px -14px color-mix(in srgb,var(--accent) 60%, transparent) !important;
-  transition:transform .16s ease, filter .18s ease, box-shadow .22s ease;
+    0 0 0 1px color-mix(in srgb,var(--accent) 20%, transparent),
+    0 0 22px -5px color-mix(in srgb,var(--accent) 48%, transparent),
+    inset 0 1px 0 rgba(255,255,255,.07) !important;
+  transition:border-color .18s ease, box-shadow .22s ease, filter .18s ease, transform .16s ease;
 }
 .btn-accent:hover{
-  transform:translateY(-1px); filter:brightness(1.07);
+  border-color:color-mix(in srgb,var(--accent) 85%, transparent) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.32),
-    0 18px 38px -14px color-mix(in srgb,var(--accent) 66%, transparent) !important;
+    0 0 0 1px color-mix(in srgb,var(--accent) 34%, transparent),
+    0 0 30px -3px color-mix(in srgb,var(--accent) 62%, transparent),
+    inset 0 1px 0 rgba(255,255,255,.11) !important;
+  filter:brightness(1.05); transform:translateY(-1px);
 }
-.btn-accent:active{ transform:translateY(0) scale(.99); filter:brightness(.95); }
+.btn-accent:active{ transform:translateY(0) scale(.99); filter:brightness(.97); }
 
-/* 4 · Segmente / aktive Pills: grünes Glas */
+/* 4 · Aktive Segmente/Pills: dezent gefüllt + grüner Glow-Rand */
 .seg-btn.is-active,.seg button[aria-selected="true"]{
-  background:linear-gradient(180deg,
-      color-mix(in srgb,var(--accent) 72%, #06201a),
-      color-mix(in srgb,var(--accent-2) 82%, #000)) !important;
-  color:#fff !important; border-color:color-mix(in srgb,var(--accent) 42%, transparent) !important;
+  background:color-mix(in srgb,var(--accent) 15%, var(--cell)) !important;
+  color:#EAFBF3 !important;
+  border:1px solid color-mix(in srgb,var(--accent) 50%, transparent) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.20),
-    0 8px 18px -11px color-mix(in srgb,var(--accent) 55%, transparent) !important;
+    0 0 14px -5px color-mix(in srgb,var(--accent) 45%, transparent),
+    inset 0 0 0 1px color-mix(in srgb,var(--accent) 18%, transparent) !important;
 }
 .gv-range[aria-selected="true"]{
-  background:linear-gradient(180deg, color-mix(in srgb,var(--accent) 24%, var(--cell)), var(--cell)) !important;
-  color:var(--text) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.08) !important; }
+  background:color-mix(in srgb,var(--accent) 13%, var(--cell)) !important;
+  color:var(--text) !important;
+  box-shadow:0 0 12px -6px color-mix(in srgb,var(--accent) 38%, transparent) !important; }
 
-/* 5 · Felder: dezent glasig mit Innenlicht */
+/* 5 · Felder: neutrales Glas; Grün nur im Fokus-Ring (wie vorher) */
 .field{
-  background:color-mix(in srgb,var(--cell-2) 66%, transparent) !important;
-  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+  background:color-mix(in srgb,var(--cell-2) 72%, transparent) !important;
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04); }
 .light .field{ background:var(--cell) !important; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; }
 
-/* 6 · Schwebende Glas-Navigation (unten) + Topbar */
+/* 6 · Schwebende NEUTRALE Glas-Navigation (unten) + Topbar */
 .tabbar{
-  background:color-mix(in srgb,var(--bg) 70%, transparent) !important;
-  -webkit-backdrop-filter:blur(20px) saturate(140%); backdrop-filter:blur(20px) saturate(140%);
+  background:color-mix(in srgb,var(--bg) 68%, transparent) !important;
+  -webkit-backdrop-filter:blur(20px) saturate(135%); backdrop-filter:blur(20px) saturate(135%);
   border-top:1px solid color-mix(in srgb,#ffffff 7%, transparent); }
 .topnav{
-  background:color-mix(in srgb,var(--bg) 72%, transparent) !important;
-  -webkit-backdrop-filter:blur(16px) saturate(140%); backdrop-filter:blur(16px) saturate(140%); }
+  background:color-mix(in srgb,var(--bg) 70%, transparent) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(135%); backdrop-filter:blur(16px) saturate(135%); }
 
-/* 7 · Perf-Mode / reduzierte Transparenz: Glas fällt sauber auf deckend zurück */
+/* 7 · Perf-Mode: Glas fällt sauber auf deckend zurück */
 body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-mode .inv-card{
   background:var(--cell) !important; }
 </style>
@@ -1070,7 +1072,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.0</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.1</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1123,7 +1125,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.26.0</span>
+        <span class="nav-ver">v5.26.1</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -2321,7 +2323,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.0 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.1 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 
