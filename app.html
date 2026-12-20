@@ -1087,6 +1087,41 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
 #dt-toggle svg, #iv-toggle svg, #fx-toggle svg{ width:30px; height:30px; padding:6px; box-sizing:border-box; border-radius:9px;
   background:color-mix(in srgb,var(--accent) 16%, transparent); border:1px solid color-mix(in srgb,var(--accent) 30%, transparent); color:var(--accent); }
 
+/* ===== LOGIN POLISH v5.26.6 — wertige, schwebende Glas-Card + Tiefe (scoped auf #login-view) ===== */
+/* Card schwebt jetzt klar vom dunklen Hintergrund ab: Frosted-Gradient, crisper
+   Light-Edge, weicher Float-Shadow + zarter grüner Hairline-Ring (Header-Sprache). */
+#login-view .auth-card{
+  border-radius:20px !important;
+  padding:28px 26px !important;
+  background:linear-gradient(180deg, color-mix(in srgb,var(--cell-2) 82%, transparent), color-mix(in srgb,var(--cell) 68%, transparent)) !important;
+  border:1px solid color-mix(in srgb,#ffffff 10%, transparent) !important;
+  -webkit-backdrop-filter:blur(20px) saturate(150%); backdrop-filter:blur(20px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.07),
+    0 26px 64px -26px rgba(0,0,0,.82),
+    0 0 0 1px color-mix(in srgb,var(--accent) 8%, transparent) !important;
+}
+/* Dezenter, weicher grüner Halo hinter der Card — Tiefe, kein "grün tapeziert" */
+#login-view .auth-card::after{
+  left:-14%; right:-14%; top:-88px; height:200px;
+  background:radial-gradient(56% 100% at 50% 0%, color-mix(in srgb,var(--accent) 26%,transparent), transparent 70%) !important;
+  filter:blur(46px) !important;
+}
+/* App-Icon: zusätzlich dezenter grüner Glow-Ring, damit es als Brand-Anker schwebt */
+#login-view .app-icon-img{
+  box-shadow:
+    0 20px 46px -18px rgba(0,0,0,.75),
+    0 0 38px -10px color-mix(in srgb,var(--accent) 42%, transparent) !important;
+}
+/* Segment-Toggle: klarer Track, damit beide Seiten (Anmelden/Neues Konto) Halt haben */
+#login-view #auth-switch{
+  background:color-mix(in srgb,var(--cell) 70%, transparent) !important;
+  border:1px solid color-mix(in srgb,#ffffff 7%, transparent) !important;
+  border-radius:14px !important; padding:4px !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04) !important;
+}
+#login-view #auth-switch button{ padding:10px 14px !important; font-size:13.5px !important; }
+
 /* 8 · TEMPORÄR (v5.26.2): Paletten-Umschalter ausgeblendet, während wir den
    Main-Colourway (Flipdeck Grün) optimieren. applyTheme erzwingt derzeit "moss".
    Zum Reaktivieren: diese Regel entfernen + applyTheme-Zeile zurücksetzen. */
@@ -1112,7 +1147,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.5</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.6</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1165,7 +1200,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.26.5</span>
+        <span class="nav-ver">v5.26.6</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -2365,7 +2400,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.5 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.6 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 

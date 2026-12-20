@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v154";   // v154 (App v5.26.5): Gebuehren-Tab - zwei leere Full-Width-Banner (Marktplatz + Modus) zu einer kompakten Toolbar-Zeile mit schlanken Glas-Segment-Pills (Logo-Chips, gruener Glow-Outline) zusammengefasst; mobil schlank gestapelt
+const VERSION    = "flipdeck-v155";   // v155 (App v5.26.6): Login-Screen aufgewertet - schwebende Frosted-Glas-Card (Light-Edge, Float-Shadow, gruener Hairline-Ring), App-Icon mit dezentem Glow-Ring, Segment-Toggle mit klarem Track; scoped auf #login-view, JS unberuehrt
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
