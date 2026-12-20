@@ -666,7 +666,7 @@ let lang      = DB.getSetting("lang","de");     // 'de' | 'en'
 /* Light-Mode: nur die Neutral-Tokens werden überschrieben, Akzentfarbe bleibt */
 const LIGHT_TOKENS = { "--bg":"#f3f4f7","--cell":"#ffffff","--cell-2":"#eef0f4","--text":"#1c1c1e","--sub":"#6b7280","--line":"rgba(0,0,0,.09)","--glow":"rgba(0,0,0,.10)" };
 function applyPalette(key){ Store.set("fg_theme",key); applyTheme(); }
-function applyTheme(){ const key=Store.get("fg_theme")||"moss"; const p=PALETTES[key]; if(!p) return;
+function applyTheme(){ /* v5.26.2 TEMP: Palette-Picker ausgeblendet -> Main-Colourway erzwingen. Zurücksetzen: const key=Store.get("fg_theme")||"moss"; */ const key="moss"; const p=PALETTES[key]; if(!p) return;
   const tokens = Object.assign({}, p.t, themeMode==="light" ? LIGHT_TOKENS : {});
   Object.entries(tokens).forEach(([k,v])=>document.documentElement.style.setProperty(k,v));
   document.documentElement.classList.toggle("light", themeMode==="light");

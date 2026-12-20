@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v150";   // v150 (App v5.26.1): Kontrast-Fix - NEUTRALE Basis (Hintergrund/Flaechen nicht mehr gruen), Gruen nur als Akzent + sanft gluehende Outlines auf Buttons/aktiven Pills
+const VERSION    = "flipdeck-v151";   // v151 (App v5.26.2): Slider optisch ueberarbeitet (eingelassene Rille + gruener Verlaufs-Fill + gluehender Knopf); Paletten-Umschalter temporaer ausgeblendet, Main-Colourway "moss" erzwungen
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
