@@ -1072,6 +1072,18 @@ body{
 body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-mode .inv-card{
   background:var(--cell) !important; }
 
+/* ===== REST-TABS POLISH v5.26.4 — Verkäufe/Bestand/Fixkosten feinschliff ===== */
+/* Mini-Stat-Kacheln (z. B. Verkäufe: Umsatz/Gewinn/Marge): knackige Mini-Cards
+   statt flacher --cell-2-Box — Hairline + Innenlicht + sanfter Tiefe-Verlauf */
+.mstat{ background:linear-gradient(180deg, color-mix(in srgb,var(--cell-2) 90%, transparent), color-mix(in srgb,var(--cell) 78%, transparent)) !important;
+  border:1px solid color-mix(in srgb,#ffffff 7%, transparent); box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+
+/* Primär-"Hinzufügen"-Bars (dt/iv/fx-toggle): intentionaler Look mit grünem
+   Icon-Chip + etwas schlanker, damit sie nicht als leere Banner wirken */
+#dt-toggle, #iv-toggle, #fx-toggle{ padding-top:12px !important; padding-bottom:12px !important; gap:11px !important; font-weight:600; }
+#dt-toggle svg, #iv-toggle svg, #fx-toggle svg{ width:30px; height:30px; padding:6px; box-sizing:border-box; border-radius:9px;
+  background:color-mix(in srgb,var(--accent) 16%, transparent); border:1px solid color-mix(in srgb,var(--accent) 30%, transparent); color:var(--accent); }
+
 /* 8 · TEMPORÄR (v5.26.2): Paletten-Umschalter ausgeblendet, während wir den
    Main-Colourway (Flipdeck Grün) optimieren. applyTheme erzwingt derzeit "moss".
    Zum Reaktivieren: diese Regel entfernen + applyTheme-Zeile zurücksetzen. */
@@ -1097,7 +1109,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.3</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.4</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1150,7 +1162,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.26.3</span>
+        <span class="nav-ver">v5.26.4</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -1374,9 +1386,9 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
         </select>
       </div>
       <div class="grid grid-cols-3 gap-2.5 mb-5">
-        <div class="rounded-[14px] p-3.5" style="background:var(--cell-2)"><p class="label">Umsatz</p><p id="tk-rev" class="tnum font-bold text-[18px] mt-1 leading-none">0,00 €</p></div>
-        <div class="rounded-[14px] p-3.5" style="background:var(--cell-2)"><p class="label">Gewinn</p><p id="tk-profit" class="cozy text-[21px] c-accent mt-1 leading-none">0,00 €</p></div>
-        <div class="rounded-[14px] p-3.5" style="background:var(--cell-2)"><p class="label">Ø Marge</p><p id="tk-margin" class="tnum font-bold text-[18px] mt-1 leading-none">0,0 %</p></div>
+        <div class="rounded-[14px] p-3.5 mstat"><p class="label">Umsatz</p><p id="tk-rev" class="tnum font-bold text-[18px] mt-1 leading-none">0,00 €</p></div>
+        <div class="rounded-[14px] p-3.5 mstat"><p class="label">Gewinn</p><p id="tk-profit" class="cozy text-[21px] c-accent mt-1 leading-none">0,00 €</p></div>
+        <div class="rounded-[14px] p-3.5 mstat"><p class="label">Ø Marge</p><p id="tk-margin" class="tnum font-bold text-[18px] mt-1 leading-none">0,0 %</p></div>
       </div>
       <div class="relative mb-4">
         <svg class="absolute left-4 top-1/2 -translate-y-1/2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
@@ -2348,7 +2360,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.3 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.4 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 

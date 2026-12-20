@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v152";   // v152 (App v5.26.3): Header komplett ueberarbeitet - schwebende Glas-Command-Bar (abgesetzt, gerundet, Tiefe), aktiver Reiter als gruen gluehendes Pill, Profil-Pill + Icon-Buttons modernisiert, dezenter Versions-Chip
+const VERSION    = "flipdeck-v153";   // v153 (App v5.26.4): Rest-Tabs-Feinschliff - Verkaeufe-Mini-Kacheln als knackige Mini-Cards (Hairline+Innenlicht), primaere "Hinzufuegen"-Bars (Verkaeufe/Bestand/Fixkosten) mit gruenem Icon-Chip + schlanker
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
