@@ -1257,7 +1257,7 @@ function renderKPIs(){ const view=flips.filter(f=>inFilter(f.date));
     } else rSub.textContent="Netto";
   } }
 function flipRowHTML(f){ const profit=flipProfit(f),rev=flipRevenue(f),margin=rev>0?profit/rev*100:0,pos=profit>=0; const plat=PLATFORMS[f.platform]||PLATFORMS.ebay;
-  return `<div class="thumb">${ f.img?`<img src="${attrEsc(f.img)}" alt="" style="width:100%;height:100%;object-fit:cover">`:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>` }</div>
+  return `<div class="thumb">${ f.img?`<img src="${attrEsc(f.img)}" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover">`:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>` }</div>
     <div class="flex-1 min-w-0"><div class="flex items-center gap-2 mb-1"><span class="pill ${plat.pill}">${plat.label}</span><span class="c-sub text-[12px]">${fmtDate(f.date)}</span>${f.qty>1?`<span class="pill pill-mut">×${f.qty}</span>`:""}${f.returned?`<span class="pill" style="border:1px solid color-mix(in srgb,#f5a524 45%,var(--line));color:#f5a524">↩ Retoure</span>`:""}</div>
       <p class="font-semibold text-[14.5px] leading-snug truncate"${f.returned?' style="text-decoration:line-through;opacity:.7"':''}>${escapeHtml(f.name)}</p>
       <div class="flex items-center gap-2 mt-1.5"><span class="cozy text-[23px]" style="color:${pos?'var(--accent)':'var(--danger)'}">${pos?"+":""}${eur(profit)}</span><span class="pill ${pos?'pill-accent':'pill-mut'}">${pct(margin)} Marge</span></div>
@@ -1781,7 +1781,7 @@ function openFlipDetail(id){ const f=flips.find(x=>x.id===id); if(!f) return;
   const profit=flipProfit(f),rev=flipRevenue(f),margin=rev>0?profit/rev*100:0,pos=profit>=0;
   $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal">
     <div class="flex items-start gap-4 mb-4">
-      <span class="thumb" style="width:64px;height:64px;flex:0 0 64px">${ f.img?`<img src="${attrEsc(f.img)}" style="width:100%;height:100%;object-fit:cover">`:`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>` }</span>
+      <span class="thumb" style="width:64px;height:64px;flex:0 0 64px">${ f.img?`<img src="${attrEsc(f.img)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover">`:`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>` }</span>
       <div class="min-w-0"><p class="font-bold text-[16px] leading-snug">${escapeHtml(f.name)}</p><p class="c-sub text-[12px] mt-1">${fmtDate(f.date)}${f.ean?` · ${escapeHtml(f.ean)}`:""}</p></div>
     </div>
     <div class="rounded-[16px] p-4 mb-4" style="background:var(--cell-2)">
@@ -2028,7 +2028,7 @@ const dealIconSVG=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" s
 function dealCard(f){
   const profit=flipProfit(f), rev=flipRevenue(f), margin=rev>0?profit/rev*100:0, pos=profit>=0; const plat=PLATFORMS[f.platform]||PLATFORMS.ebay;
   return `<div class="deal-tile" data-id="${f.id}">
-    <div class="deal-tile-img">${ f.img?`<img class="dt-bg" src="${attrEsc(f.img)}" alt="" aria-hidden="true"><img class="dt-fg" src="${attrEsc(f.img)}" alt="">`:dealIconSVG }
+    <div class="deal-tile-img">${ f.img?`<img class="dt-bg" src="${attrEsc(f.img)}" alt="" aria-hidden="true" referrerpolicy="no-referrer"><img class="dt-fg" src="${attrEsc(f.img)}" alt="" referrerpolicy="no-referrer">`:dealIconSVG }
       <div class="deal-tile-actions">
         <button class="iconbtn deal-edit" data-id="${f.id}" title="Bearbeiten">${icoEdit}</button>
         <button class="iconbtn danger deal-del" data-id="${f.id}" title="Löschen">${icoTrash}</button>
@@ -2076,7 +2076,7 @@ function groupedTrackerHTML(list){
       </div>`; }).join("");
     return `<div class="grp-item" style="border:1px solid var(--line);border-radius:15px;background:var(--cell-2);overflow:hidden">
       <button type="button" class="grp-head" data-key="${attrEsc(g.key)}" style="display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;background:none;border:0;cursor:pointer">
-        <span style="flex:0 0 auto;width:56px;height:56px;border-radius:13px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--cell)">${g.img?`<img src="${attrEsc(g.img)}" style="width:100%;height:100%;object-fit:cover">`:dealIconSVG}</span>
+        <span style="flex:0 0 auto;width:56px;height:56px;border-radius:13px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--cell)">${g.img?`<img src="${attrEsc(g.img)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover">`:dealIconSVG}</span>
         <span style="flex:1;min-width:0"><span class="font-semibold text-[15.5px] truncate" style="display:block;margin-bottom:2px">${escapeHtml(g.name||"—")}</span><span class="c-sub text-[12.5px]">${g.sales.length} ${g.sales.length===1?"Verkauf":"Verkäufe"} · ${g.units} Stück · zuletzt ${fmtDate(new Date(g.last).toISOString())}</span></span>
         <span class="mono" style="font-weight:800;font-size:16.5px;flex:0 0 auto;color:${pos?'var(--accent)':'var(--danger)'}">${pos?"+":""}${eur(g.profit)}</span>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;transition:transform .2s;transform:rotate(${open?90:0}deg)"><path d="m9 18 6-6-6-6"/></svg>
@@ -3295,7 +3295,7 @@ function openSellModal(id){ const it=inventory.find(x=>x.id===id); if(!it) retur
   const initPlat = getEnabledPlatforms().includes(defaultPlatform) ? defaultPlatform : getEnabledPlatforms()[0];
   $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal modal-sell">
     <div class="ms-head">
-      <span class="thumb">${it.img?`<img src="${attrEsc(it.img)}" style="width:100%;height:100%;object-fit:cover">`:dealIconSVG}</span>
+      <span class="thumb">${it.img?`<img src="${attrEsc(it.img)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover">`:dealIconSVG}</span>
       <div class="ms-head-txt">
         <div class="ms-head-title">${escapeHtml(it.name)}</div>
         <div class="ms-head-sub">Als Verkauf in den Tracker übernehmen · ${maxQty} im Bestand</div>
@@ -3571,7 +3571,7 @@ function renderInventory(){ const list=$("#inv-list"); applyFeatCfg(); scheduleC
     el.innerHTML=`
       ${bulkMode?`<label class="inv-bulk"><input type="checkbox" class="inv-check" data-id="${it.id}" ${selected?"checked":""}></label>`:""}
       <div class="inv-head" role="button" tabindex="0" data-toggle="${it.id}" aria-expanded="${open}" ${bulkMode?'style="padding-left:46px"':''}>
-        <span class="inv-thumb">${ it.img?`<img src="${attrEsc(it.img)}" alt="">`:placeholder }</span>
+        <span class="inv-thumb">${ it.img?`<img src="${attrEsc(it.img)}" alt="" referrerpolicy="no-referrer">`:placeholder }</span>
         <span class="inv-main">
           <span class="inv-pills">${wfBadge}${openPricePill}${scorePill}${healthPill}${floorPill}${dlPill}${refundPill}${stalePill}</span>
           <span class="inv-title">${escapeHtml(it.name)}</span>
@@ -3711,7 +3711,7 @@ function openFeeMigration(){
     const chips=opts.map((o,i)=>`<button type="button" class="seg-btn mig-chip${i===0?" is-active":""}" data-mid="${it.id}" data-val="${o[0]}">${escapeHtml(o[1])} · ${String(o[0]).replace('.',',')} %</button>`).join("");
     return `<div class="rounded-[15px] p-3 mb-2.5" style="background:var(--cell-2);border:1px solid var(--line)">
       <div class="flex items-center gap-2.5 mb-2.5">
-        <span class="thumb" style="width:40px;height:40px;flex:0 0 40px;border-radius:11px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--cell)">${it.img?`<img src="${attrEsc(it.img)}" style="width:100%;height:100%;object-fit:cover">`:iconFallback}</span>
+        <span class="thumb" style="width:40px;height:40px;flex:0 0 40px;border-radius:11px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--cell)">${it.img?`<img src="${attrEsc(it.img)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover">`:iconFallback}</span>
         <div class="min-w-0 flex-1"><p class="font-semibold text-[13.5px] leading-snug truncate">${escapeHtml(it.name)}</p><p class="c-sub text-[11px] mt-0.5">aktuell hinterlegt: <b>${String(rate).replace('.',',')} %</b></p></div>
       </div>
       <div class="flex flex-wrap gap-1.5">${chips}</div>
@@ -4794,6 +4794,11 @@ function ebaySetRow(state, info){
       dis.style.cssText="flex:0 0 auto;background:none;border:none;color:var(--sub);font-size:12px;cursor:pointer;text-decoration:underline;padding:0 6px";
       dis.addEventListener("click", ebayDisconnect); btn.parentNode.insertBefore(dis, btn); }
     dis.style.display="";
+    let hist=row.querySelector(".intg-hist");
+    if(!hist){ hist=document.createElement("button"); hist.type="button"; hist.className="intg-hist"; hist.textContent="Historie";
+      hist.style.cssText="flex:0 0 auto;background:none;border:none;color:var(--sub);font-size:12px;cursor:pointer;text-decoration:underline;padding:0 6px";
+      hist.addEventListener("click", ebayHistoryMenu); btn.parentNode.insertBefore(hist, dis); }
+    hist.style.display="";
     let clean=row.querySelector(".intg-clean");
     const hasImports = (typeof flips!=="undefined") && Array.isArray(flips) && flips.some(f=>f.src==="ebay");
     if(hasImports){
@@ -4807,9 +4812,13 @@ function ebaySetRow(state, info){
     if(statusEl){ statusEl.textContent="Bereit"; statusEl.className="intg-status next"; statusEl.style.color=""; }
     if(descEl) descEl.textContent="Verkäufe & Stornos automatisch importieren";
     if(dis) dis.style.display="none";
+    const h=row.querySelector(".intg-hist"); if(h) h.style.display="none";
+    const c=row.querySelector(".intg-clean"); if(c) c.style.display="none";
   } else {
     btn.disabled=true; btn.textContent="Verbinden";
     if(dis) dis.style.display="none";
+    const h=row.querySelector(".intg-hist"); if(h) h.style.display="none";
+    const c=row.querySelector(".intg-clean"); if(c) c.style.display="none";
   }
 }
 
@@ -4834,10 +4843,11 @@ async function ebayConnect(){
   btn.disabled=false; btn.textContent=old; _ebayBusy=false;
 }
 
-async function ebaySync(){
-  const btn=$("#intg-ebay"); const old=btn.textContent; _ebayBusy=true; btn.disabled=true; btn.textContent="Hole Verkäufe …";
+async function ebaySync(days){
+  days = parseInt(days)||0;   // >0 = Historie über die letzten N Tage (statt nur „seit letztem Sync")
+  const btn=$("#intg-ebay"); const old=btn.textContent; _ebayBusy=true; btn.disabled=true; btn.textContent=days?"Hole Historie …":"Hole Verkäufe …";
   try{
-    const r=await ebayApi("sync");
+    const r=await ebayApi("sync"+(days>0?("?days="+days):""));
     btn.disabled=false; btn.textContent=old; _ebayBusy=false;
     if(!r.ok){
       if(r.status===409 || (r.body&&r.body.error==="not_connected")){ _ebayConnected=false; ebaySetRow("ready"); showToast("eBay ist nicht (mehr) verbunden"); }
@@ -4846,9 +4856,31 @@ async function ebaySync(){
     }
     ebayRefreshStatus();   // last_sync aktualisieren
     const sales=(r.body && Array.isArray(r.body.sales)) ? r.body.sales : [];
-    if(!sales.length){ showToast("Keine neuen Verkäufe gefunden"); return; }
+    if(!sales.length){ showToast(days?"Keine Verkäufe im gewählten Zeitraum":"Keine neuen Verkäufe gefunden"); return; }
     ebayOpenImportModal(sales);
   }catch(e){ btn.disabled=false; btn.textContent=old; _ebayBusy=false; showToast("Keine Verbindung zum Server"); }
+}
+
+/* Historie weiter zurück holen. eBay liefert über die Fulfillment-API bis ~2 Jahre.
+   Dank Signatur-Dedup kann nichts doppelt landen, egal wie oft/weit man zieht. */
+function ebayHistoryMenu(){
+  if(_ebayBusy) return;
+  const opt=(d,l)=>`<button type="button" class="btn-ghost eb-hist-opt" data-days="${d}" style="justify-content:space-between;display:flex;width:100%;margin-bottom:8px">${l}<span class="c-sub text-[11.5px]">${d} Tage</span></button>`;
+  $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal" style="max-width:420px">
+    <div class="flex items-start justify-between gap-3 mb-1"><div><p class="font-bold text-[18px]">Ältere Verkäufe holen</p>
+      <p class="c-sub text-[12.5px] mt-0.5">Wie weit zurück sollen Verkäufe geholt werden? eBay liefert bis etwa <b>2 Jahre</b>. Bereits importierte werden automatisch übersprungen.</p></div>
+      <button id="eb-hx" class="iconbtn" title="Schließen" aria-label="Schließen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="mt-4">
+      ${opt(90,"Letzte 90 Tage")}
+      ${opt(183,"Letzte 6 Monate")}
+      ${opt(365,"Letztes Jahr")}
+      ${opt(730,"Letzte 2 Jahre (alles)")}
+    </div>
+    <button id="eb-hcancel" class="btn-ghost" style="width:100%;margin-top:4px">Abbrechen</button>
+  </div></div>`;
+  const close=()=>{ $("#modal-root").innerHTML=""; };
+  $("#eb-hx").addEventListener("click",close); $("#eb-hcancel").addEventListener("click",close);
+  $$("#modal-root .eb-hist-opt").forEach(b=>b.addEventListener("click",()=>{ const d=parseInt(b.dataset.days)||365; close(); ebaySync(d); }));
 }
 
 async function ebayDisconnect(){
