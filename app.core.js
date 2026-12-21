@@ -2046,7 +2046,7 @@ function dealCard(f){
 function inPeriod(iso, p){
   const t=new Date(iso), now=new Date();
   if(p==="all") return true;
-  if(p==="7"||p==="30"||p==="365") return (Date.now()-t.getTime())<=parseInt(p)*86400000;
+  if(p==="7"||p==="30"||p==="90"||p==="365") return (Date.now()-t.getTime())<=parseInt(p)*86400000;
   const sow=ref=>{ const x=new Date(ref); const day=(x.getDay()+6)%7; x.setHours(0,0,0,0); x.setDate(x.getDate()-day); return x; };
   if(p==="tw"){ return t>=sow(now); }
   if(p==="lw"){ const s=sow(now), ls=new Date(s); ls.setDate(ls.getDate()-7); return t>=ls && t<s; }
@@ -4794,6 +4794,14 @@ function ebaySetRow(state, info){
       dis.style.cssText="flex:0 0 auto;background:none;border:none;color:var(--sub);font-size:12px;cursor:pointer;text-decoration:underline;padding:0 6px";
       dis.addEventListener("click", ebayDisconnect); btn.parentNode.insertBefore(dis, btn); }
     dis.style.display="";
+    let clean=row.querySelector(".intg-clean");
+    const hasImports = (typeof flips!=="undefined") && Array.isArray(flips) && flips.some(f=>f.src==="ebay");
+    if(hasImports){
+      if(!clean){ clean=document.createElement("button"); clean.type="button"; clean.className="intg-clean"; clean.textContent="Importe aufräumen";
+        clean.style.cssText="flex:0 0 auto;background:none;border:none;color:var(--sub);font-size:12px;cursor:pointer;text-decoration:underline;padding:0 6px";
+        clean.addEventListener("click", ebayCleanupImports); btn.parentNode.insertBefore(clean, dis); }
+      clean.style.display="";
+    } else if(clean){ clean.style.display="none"; }
   } else if(state==="ready"){
     btn.disabled=false; btn.textContent="Verbinden"; btn.classList.add("btn-ghost"); btn.classList.remove("btn-accent");
     if(statusEl){ statusEl.textContent="Bereit"; statusEl.className="intg-status next"; statusEl.style.color=""; }
@@ -4858,62 +4866,114 @@ function ebayMatchInv(s){
   if(title){ const m=inventory.find(it=>(it.name||"").trim().toLowerCase()===title); if(m) return m; }
   return null;
 }
+/* Jüngster vorhandener Verkauf gleichen Namens mit EK/Bild — als Quelle, wenn der Bestand nichts hergibt. */
+function ebayPrevFlip(name){
+  const key=(name||"").trim().toLowerCase(); if(!key) return null;
+  let best=null;
+  for(const f of flips){ if((f.name||"").trim().toLowerCase()!==key) continue;
+    if(num(f.ek)>0 || f.img){ if(!best || new Date(f.date||0)>new Date(best.date||0)) best=f; } }
+  return best;
+}
 function ebayRound2(n){ return Math.round((num(n)+Number.EPSILON)*100)/100; }
-/* eBay-Verkäufe → Flip-Vorschau: Gebühren schätzen, EK matchen, Duplikate raus. */
+function ebayDayOf(iso){ try{ return new Date(iso).toISOString().slice(0,10); }catch(e){ return ""; } }
+/* eBay-Verkäufe → Flip-Vorschau: Gebühren schätzen, EK+Bild aus Bestand/Historie,
+   Duplikate raus (bereits importierte via eBay-ID; mögliche Doppel zu MANUELL erfassten
+   Verkäufen über Name+Tag — je 1× „verbraucht", damit mehrere echte Verkäufe am selben
+   Tag nicht fälschlich alle als Dublette gelten). */
 function ebayMapSales(sales){
   const have=new Set(flips.filter(f=>f.ebayLineItemId).map(f=>f.ebayLineItemId));
-  const items=[]; let skipped=0;
+  const manualBag=new Map();
+  flips.forEach(f=>{ if(f.ebayLineItemId) return; const k=(f.name||"").trim().toLowerCase()+"|"+ebayDayOf(f.date); if(k.length>1) manualBag.set(k,(manualBag.get(k)||0)+1); });
+
+  const items=[]; let skippedImported=0;
   sales.forEach(s=>{
-    if(s.ebayLineItemId && have.has(s.ebayLineItemId)){ skipped++; return; }
+    if(s.ebayLineItemId && have.has(s.ebayLineItemId)){ skippedImported++; return; }
     const qty=Math.max(1, parseInt(s.qty)||1);
     const gross=num(s.unitPrice)*qty + num(s.buyerShipping||0);   // inkl. vom Käufer gezahltem Versand
-    const match=ebayMatchInv(s);
-    const feePct=(match && num(match.catPct)>0) ? num(match.catPct) : EBAY_EST_FEE_PCT;
+    const inv=ebayMatchInv(s);
+    const prev=ebayPrevFlip(s.title);
+    const ek = inv ? num(inv.ek) : (prev ? num(prev.ek) : 0);
+    const feePct = (inv && num(inv.catPct)>0) ? num(inv.catPct) : EBAY_EST_FEE_PCT;
+    const img = s.image || (inv && inv.img) || (prev && prev.img) || null;
     const netTotal=Math.max(0, gross - gross*feePct/100);
+    const dk=(s.title||"").trim().toLowerCase()+"|"+ebayDayOf(s.date);
+    let likelyDup=false;
+    if(manualBag.get(dk)>0){ likelyDup=true; manualBag.set(dk, manualBag.get(dk)-1); }
     items.push({ name:s.title||"eBay-Verkauf", ean:(s.sku||"").trim(), qty,
-      payout:ebayRound2(netTotal/qty), ek:match?num(match.ek):0, ship:0, platform:"ebay",
-      date:s.date?String(s.date).slice(0,10):null, canceled:!!s.canceled, matched:!!match,
+      payout:ebayRound2(netTotal/qty), ek, ship:0, platform:"ebay", img,
+      date:s.date?String(s.date).slice(0,10):null, canceled:!!s.canceled,
+      matchedEk:!!(inv||prev), likelyDup,
       ebayOrderId:s.ebayOrderId||"", ebayLineItemId:s.ebayLineItemId||"", feePct });
   });
-  return { items, skipped };
+  return { items, fresh:items.filter(x=>!x.likelyDup), dups:items.filter(x=>x.likelyDup), skippedImported };
 }
 
 function ebayOpenImportModal(sales){
-  const { items, skipped } = ebayMapSales(sales);
-  if(!items.length){ showToast(skipped ? ("Alle "+skipped+" Verkäufe bereits importiert") : "Keine neuen Verkäufe"); return; }
-  const matchedCnt=items.filter(x=>x.matched).length;
-  const prev=items.slice(0,6).map(x=>{ const p=(x.payout-x.ek-x.ship)*x.qty, pp=p>=0;
-    return `<div style="display:flex;align-items:center;gap:10px;padding:7px 2px;border-top:1px solid var(--line)">
-      <span style="flex:1;min-width:0" class="truncate text-[13px]">${escapeHtml(x.name)}${x.canceled?' <span class="c-danger">· Storno</span>':''}</span>
+  const { items, fresh, dups, skippedImported } = ebayMapSales(sales);
+  if(!items.length){ showToast(skippedImported ? ("Alle "+skippedImported+" Verkäufe bereits importiert") : "Keine neuen Verkäufe"); return; }
+  let includeDups=false;
+  const thumb=x=> x.img
+    ? `<img src="${escapeHtml(x.img)}" style="width:30px;height:30px;border-radius:7px;object-fit:cover;flex:0 0 auto;background:#fff" loading="lazy" referrerpolicy="no-referrer">`
+    : `<span style="width:30px;height:30px;border-radius:7px;flex:0 0 auto;background:var(--cell-2);display:inline-flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>`;
+  const rowHTML=x=>{ const p=(x.payout-x.ek-x.ship)*x.qty, pp=p>=0;
+    return `<div style="display:flex;align-items:center;gap:9px;padding:7px 2px;border-top:1px solid var(--line)">${thumb(x)}
+      <span style="flex:1;min-width:0" class="truncate text-[13px]">${escapeHtml(x.name)}${x.canceled?' <span class="c-danger">· Storno</span>':''}${x.ek>0?'':' <span class="c-sub" style="font-size:10.5px">· EK fehlt</span>'}</span>
       <span class="c-sub text-[11.5px]">${x.qty}×</span>
       <span class="mono text-[12.5px]">${eur(x.payout*x.qty)}</span>
-      <span class="mono text-[12.5px]" style="font-weight:700;color:${pp?'var(--accent)':'var(--danger)'}">${pp?'+':''}${eur(p)}</span></div>`; }).join("");
-  const more=items.length>6 ? `<p class="c-sub text-[11px] mt-1 px-1">… und ${items.length-6} weitere</p>` : "";
-  $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal" style="max-width:560px;max-height:90vh;overflow:auto">
-    <div class="flex items-start justify-between gap-3 mb-1"><div><p class="font-bold text-[18px]">eBay-Verkäufe importieren</p>
-      <p class="c-sub text-[12.5px] mt-0.5">${items.length} neue Verkäufe${skipped?` · ${skipped} bereits importiert`:''}. Gebühren <b>geschätzt (${EBAY_EST_FEE_PCT} %)</b> — pro Verkauf später anpassbar.</p></div>
-      <button id="eb-x" class="iconbtn" title="Schließen" aria-label="Schließen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-    <p class="label mb-1 mt-3">Vorschau</p>
-    <div style="background:var(--cell-2);border:1px solid var(--line);border-radius:12px;padding:2px 12px 8px">${prev}</div>${more}
-    <p class="c-sub text-[11px] leading-relaxed mt-2.5">EK aus Bestand übernommen bei <b>${matchedCnt}/${items.length}</b> (gleiche EAN). Dein eigener Versand ist 0 € vorbelegt — bei Bedarf nachtragen. „Auszahlung" = Verkaufspreis minus geschätzte eBay-Gebühr.</p>
-    <div class="grid grid-cols-2 gap-3 mt-4"><button id="eb-cancel" class="btn-ghost">Abbrechen</button><button id="eb-do" class="btn-accent">${items.length} importieren</button></div>
-  </div></div>`;
-  const close=()=>{ $("#modal-root").innerHTML=""; };
-  $("#eb-x").addEventListener("click",close); $("#eb-cancel").addEventListener("click",close);
-  $("#eb-do").addEventListener("click", async ()=>{
-    const base=Date.now();
-    const newFlips=items.map((x,i)=>({ id:"f"+base+"_"+i, name:x.name, ean:x.ean||"", qty:x.qty,
-      ek:x.ek, payout:x.payout, ship:x.ship,
-      date:x.date?new Date(x.date+"T12:00:00").toISOString():new Date().toISOString(),
-      img:null, platform:x.platform, imported:true, src:"ebay",
-      ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled }));
-    flips = newFlips.concat(flips);
-    try{ await DB.saveFlips(flips); }catch(e){}
-    close(); showToast(`✓ ${newFlips.length} eBay-Verkäufe importiert`);
-    if(typeof renderTrackerList==="function") renderTrackerList();
-    if(typeof renderDashboard==="function") renderDashboard();
-    if(typeof renderReport==="function") renderReport();
-  });
+      <span class="mono text-[12.5px]" style="font-weight:700;color:${pp?'var(--accent)':'var(--danger)'}">${pp?'+':''}${eur(p)}</span></div>`; };
+  const render=()=>{
+    const list = includeDups ? fresh.concat(dups) : fresh;
+    const matched=list.filter(x=>x.matchedEk).length;
+    const prev=list.slice(0,7).map(rowHTML).join("") || '<p class="c-sub text-[12px] py-3 px-1">Nichts ausgewählt.</p>';
+    const more=list.length>7 ? `<p class="c-sub text-[11px] mt-1 px-1">… und ${list.length-7} weitere</p>` : "";
+    const dupNote = dups.length ? `<label style="display:flex;align-items:flex-start;gap:9px;margin-top:12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--cell-2) 40%,transparent);border:1px solid var(--line);cursor:pointer">
+        <input type="checkbox" id="eb-dups" ${includeDups?"checked":""} style="margin-top:2px">
+        <span class="text-[12px] leading-relaxed c-sub"><b>${dups.length} mögliche Dublette${dups.length===1?"":"n"}</b> übersprungen — gleicher Artikel + Tag wie ein bereits von Hand erfasster Verkauf. Anhaken, falls es doch echte zusätzliche Verkäufe sind.</span></label>` : "";
+    $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal" style="max-width:580px;max-height:90vh;overflow:auto">
+      <div class="flex items-start justify-between gap-3 mb-1"><div><p class="font-bold text-[18px]">eBay-Verkäufe importieren</p>
+        <p class="c-sub text-[12.5px] mt-0.5">${fresh.length} neue Verkäufe${skippedImported?` · ${skippedImported} bereits importiert`:''}. Gebühren <b>geschätzt (${EBAY_EST_FEE_PCT} %)</b> — pro Verkauf anpassbar.</p></div>
+        <button id="eb-x" class="iconbtn" title="Schließen" aria-label="Schließen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <p class="label mb-1 mt-3">Vorschau</p>
+      <div style="background:var(--cell-2);border:1px solid var(--line);border-radius:12px;padding:2px 12px 8px">${prev}</div>${more}
+      ${dupNote}
+      <p class="c-sub text-[11px] leading-relaxed mt-2.5">EK aus Bestand/Historie übernommen bei <b>${matched}/${list.length}</b>. Produktbild vom Inserat, wo verfügbar. Versand 0 € vorbelegt. „Auszahlung" = Verkaufspreis minus geschätzte Gebühr.</p>
+      <div class="grid grid-cols-2 gap-3 mt-4"><button id="eb-cancel" class="btn-ghost">Abbrechen</button><button id="eb-do" class="btn-accent"${list.length?"":" disabled"}>${list.length} importieren</button></div>
+    </div></div>`;
+    const close=()=>{ $("#modal-root").innerHTML=""; };
+    $("#eb-x").addEventListener("click",close); $("#eb-cancel").addEventListener("click",close);
+    const dchk=$("#eb-dups"); if(dchk) dchk.addEventListener("change",()=>{ includeDups=dchk.checked; render(); });
+    $("#eb-do").addEventListener("click", async ()=>{
+      const sel = includeDups ? fresh.concat(dups) : fresh;
+      if(!sel.length){ showToast("Nichts zu importieren"); return; }
+      const base=Date.now();
+      const newFlips=sel.map((x,i)=>({ id:"f"+base+"_"+i, name:x.name, ean:x.ean||"", qty:x.qty,
+        ek:x.ek, payout:x.payout, ship:x.ship,
+        date:x.date?new Date(x.date+"T12:00:00").toISOString():new Date().toISOString(),
+        img:x.img||null, platform:x.platform, imported:true, src:"ebay",
+        ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled }));
+      flips = newFlips.concat(flips);
+      try{ await DB.saveFlips(flips); }catch(e){}
+      close(); showToast(`✓ ${newFlips.length} eBay-Verkäufe importiert`);
+      if(typeof renderTrackerList==="function") renderTrackerList();
+      if(typeof renderDashboard==="function") renderDashboard();
+      if(typeof renderReport==="function") renderReport();
+    });
+  };
+  render();
+}
+
+/* Aufräum-Helfer: alle automatisch importierten eBay-Deals entfernen (manuelle bleiben). */
+async function ebayCleanupImports(){
+  const n=flips.filter(f=>f.src==="ebay").length;
+  if(!n){ showToast("Keine automatisch importierten eBay-Deals vorhanden"); return; }
+  if(!window.confirm("Alle "+n+" automatisch importierten eBay-Deals entfernen? Deine von Hand erfassten Verkäufe bleiben.")) return;
+  flips = flips.filter(f=>f.src!=="ebay");
+  try{ await DB.saveFlips(flips); }catch(e){}
+  showToast("✓ "+n+" eBay-Importe entfernt");
+  if(typeof renderTrackerList==="function") renderTrackerList();
+  if(typeof renderDashboard==="function") renderDashboard();
+  if(typeof renderReport==="function") renderReport();
+  ebayRefreshStatus();
 }
 
 /* Beim App-Start: Button verdrahten, Rückkehr von der eBay-Zustimmung behandeln, Status laden. */

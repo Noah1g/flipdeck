@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v162";   // v162 (App v5.26.14): eBay-Anbindung Phase 1 — Verbinden (OAuth serverseitig) + Verkaeufe importieren (Fulfillment, Gebuehren geschaetzt, EK aus Bestand via EAN, Dedup ueber ebayLineItemId); Karte in Profil->Geschaeft
+const VERSION    = "flipdeck-v163";   // v163 (App v5.26.15): eBay-Import verbessert — Produktbild vom Inserat (Browse-API), EK aus Bestand ODER fruehrem Verkauf, Dubletten-Erkennung ggue. manuell erfassten Verkaeufen (Name+Tag, je 1x), Aufraeum-Helfer fuer Importe, 90-Tage-Filter im Verkaeufe-Tab
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;

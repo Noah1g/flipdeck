@@ -77,6 +77,7 @@ module.exports = async (req, res) => {
       sales.push({
         ebayOrderId: orderId,
         ebayLineItemId: li.lineItemId || (orderId + "-" + idx),
+        legacyItemId: li.legacyItemId || "",
         date: date,
         title: li.title || "",
         sku: li.sku || "",
@@ -88,6 +89,30 @@ module.exports = async (req, res) => {
       });
     });
   });
+
+  // Produktbilder (best effort) ueber Browse-API getItemByLegacyId nachladen.
+  // Scheitert ein Lookup (z. B. beendetes Listing), bleibt das Bild leer.
+  const imgMap = {};
+  try {
+    const ids = Array.from(new Set(sales.map((s) => s.legacyItemId).filter(Boolean))).slice(0, 60);
+    for (const id of ids) {
+      try {
+        const ir = await fetch(
+          EBAY.API + "/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=" + encodeURIComponent(id),
+          { headers: { Authorization: "Bearer " + access, "X-EBAY-C-MARKETPLACE-ID": "EBAY_DE" } }
+        );
+        if (ir.ok) {
+          const it = await ir.json();
+          const url =
+            (it.image && it.image.imageUrl) ||
+            (it.thumbnailImages && it.thumbnailImages[0] && it.thumbnailImages[0].imageUrl) ||
+            "";
+          if (url) imgMap[id] = url;
+        }
+      } catch (e) {}
+    }
+  } catch (e) {}
+  sales.forEach((s) => { s.image = imgMap[s.legacyItemId] || ""; });
 
   try { await saveTokens(user.id, { last_sync: until }); } catch (e) {}
 
