@@ -4877,17 +4877,28 @@ function ebayPrevFlip(name){
 function ebayRound2(n){ return Math.round((num(n)+Number.EPSILON)*100)/100; }
 function ebayDayOf(iso){ try{ return new Date(iso).toISOString().slice(0,10); }catch(e){ return ""; } }
 /* eBay-Verkäufe → Flip-Vorschau: Gebühren schätzen, EK+Bild aus Bestand/Historie,
-   Duplikate raus (bereits importierte via eBay-ID; mögliche Doppel zu MANUELL erfassten
-   Verkäufen über Name+Tag — je 1× „verbraucht", damit mehrere echte Verkäufe am selben
-   Tag nicht fälschlich alle als Dublette gelten). */
+   und knallhart entdoppeln, damit mehrfacher Sync NIE etwas doppelt lädt:
+   (1) exakt über die eBay-LineItem-ID,
+   (2) id-unabhängig über eine Bestell-Signatur (OrderID|Name|Tag) — fängt auch alte
+       Importe ab, deren LineItem-ID fehlt oder sich geändert hat,
+   (3) mögliche Doppel zu MANUELL (von Hand) erfassten Verkäufen über Name+Tag,
+       je 1× „verbraucht", damit mehrere echte Verkäufe am selben Tag nicht alle gelten. */
+function ebaySig(orderId, name, dateISO){
+  orderId=String(orderId||"").trim();
+  return orderId ? orderId+"|"+String(name||"").trim().toLowerCase()+"|"+ebayDayOf(dateISO) : "";
+}
 function ebayMapSales(sales){
   const have=new Set(flips.filter(f=>f.ebayLineItemId).map(f=>f.ebayLineItemId));
+  const haveSig=new Set(flips.filter(f=>f.src==="ebay"||f.ebayLineItemId).map(f=>ebaySig(f.ebayOrderId,f.name,f.date)).filter(Boolean));
   const manualBag=new Map();
-  flips.forEach(f=>{ if(f.ebayLineItemId) return; const k=(f.name||"").trim().toLowerCase()+"|"+ebayDayOf(f.date); if(k.length>1) manualBag.set(k,(manualBag.get(k)||0)+1); });
+  flips.forEach(f=>{ if(f.ebayLineItemId || f.src==="ebay") return; const k=(f.name||"").trim().toLowerCase()+"|"+ebayDayOf(f.date); if(k.length>1) manualBag.set(k,(manualBag.get(k)||0)+1); });
 
   const items=[]; let skippedImported=0;
   sales.forEach(s=>{
+    const sig=ebaySig(s.ebayOrderId, s.title, s.date);
     if(s.ebayLineItemId && have.has(s.ebayLineItemId)){ skippedImported++; return; }
+    if(sig && haveSig.has(sig)){ skippedImported++; return; }
+    if(s.ebayLineItemId) have.add(s.ebayLineItemId);   // exakte LineItem-Doppel im selben Lauf abfangen
     const qty=Math.max(1, parseInt(s.qty)||1);
     const gross=num(s.unitPrice)*qty + num(s.buyerShipping||0);   // inkl. vom Käufer gezahltem Versand
     const inv=ebayMatchInv(s);

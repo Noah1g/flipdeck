@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v163";   // v163 (App v5.26.15): eBay-Import verbessert — Produktbild vom Inserat (Browse-API), EK aus Bestand ODER fruehrem Verkauf, Dubletten-Erkennung ggue. manuell erfassten Verkaeufen (Name+Tag, je 1x), Aufraeum-Helfer fuer Importe, 90-Tage-Filter im Verkaeufe-Tab
+const VERSION    = "flipdeck-v164";   // v164 (App v5.26.16): eBay-Entdopplung gehaertet — zusaetzlich id-unabhaengige Bestell-Signatur (OrderID|Name|Tag), damit mehrfacher Sync NIE doppelt laedt (auch alte Importe ohne/mit anderer LineItem-ID); manuelle Dubletten-Erkennung zaehlt eBay-Importe nicht mehr mit
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
