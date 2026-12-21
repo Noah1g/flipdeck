@@ -2732,7 +2732,11 @@ function fixNextDueTxt(f){ const nd=fixNextDue(f); if(!nd) return "";
   const dstr=nd.toLocaleDateString("de-DE",{day:"2-digit",month:"short"}).replace(".","");
   if(days<=0) return "heute fällig"; if(days===1) return "morgen · "+dstr;
   return "in "+days+" T · "+dstr; }
-function fixedTotal(){ return fixed.reduce((s,f)=>s+fixMonthly(f),0); }
+/* Kosten-Summe (Monat): Einnahmen (kind==="income") bleiben AUSSEN vor,
+   damit Break-even, Ausgaben/Paket & Zielmarge rein kostenbasiert bleiben. */
+function fixedTotal(){ return fixed.reduce((s,f)=> f.kind==="income" ? s : s+fixMonthly(f), 0); }
+/* Einnahmen-Summe (Monat): wiederkehrende Einnahmen wie Cashback/Erstattungen (v5.26.12). */
+function incomeTotal(){ return fixed.reduce((s,f)=> f.kind==="income" ? s+fixMonthly(f) : s, 0); }
 /* Auto-Statistik aus dem Tracker für einen Zeitraum (Tage) */
 let fixPeriod = parseInt(Store.get("fg_fixperiod")||"30") || 30;
 function recentStats(days){
@@ -3795,7 +3799,7 @@ function renderFixed(){
   renderExpenseCats(); refreshFixCatSelect();
   // Aufschlüsselung nach Kategorie
   const total=fixedTotal(); const groups={};
-  fixed.forEach(f=>{ const cat=resolveFixCat(f); const key=cat.id||("legacy:"+cat.name);
+  fixed.filter(f=>f.kind!=="income").forEach(f=>{ const cat=resolveFixCat(f); const key=cat.id||("legacy:"+cat.name);
     if(!groups[key]) groups[key]={cat, sum:0}; groups[key].sum+=fixMonthly(f); });
   const arr=Object.values(groups).sort((a,b)=>b.sum-a.sum);
   const bd=$("#fx-breakdown");
@@ -3804,15 +3808,26 @@ function renderFixed(){
     const sums=$("#fx-cat-sums"); if(sums) sums.innerHTML = arr.map(g=>`<div class="fx-sum-row"><span class="fx-cat-ic" style="${catTint(g.cat.color)}">${fixIconSVG(g.cat.icon)}</span><span class="fx-sum-name">${escapeHtml(g.cat.name)}</span><span class="c-sub tnum text-[12px]">${total>0?pct(g.sum/total*100):"0 %"}</span><span class="mono font-bold tnum">${eur(g.sum)}</span></div>`).join("");
   }
   // Liste
-  const box=$("#fx-list"); box.innerHTML=""; $("#fx-empty").classList.toggle("hidden",fixed.length>0);
-  fixed.forEach(f=>{ const cat=resolveFixCat(f); const el=document.createElement("div"); el.className="row"; el.style.cssText="border:1px solid var(--line);background:var(--cell-2);align-items:center";
+  const costs = fixed.filter(f=>f.kind!=="income");
+  const incomes = fixed.filter(f=>f.kind==="income");
+  const box=$("#fx-list"); box.innerHTML=""; $("#fx-empty").classList.toggle("hidden",costs.length>0);
+  const fxRow=(f,isIncome)=>{ const el=document.createElement("div"); el.className="row"; el.style.cssText="border:1px solid var(--line);background:var(--cell-2);align-items:center";
     const nonMonthly=f.interval&&f.interval!=="month"; const nd=fixNextDueTxt(f);
-    const sub=`${escapeHtml(cat.name)} · ${fixIntervalLabel(f)}${nonMonthly?` · ≙ ${eur(fixMonthly(f))}/M`:""}${nd?` · ${nd}`:""}`;
-    el.innerHTML=`<span class="fx-cat-ic" style="${catTint(cat.color)}">${fixIconSVG(cat.icon)}</span>
+    let icon, tintStyle, sub;
+    if(isIncome){ icon=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a3.5 3.5 0 1 0 0 5"/></svg>`;
+      tintStyle=catTint("#34D399"); sub=`Einnahme · ${fixIntervalLabel(f)}${nonMonthly?` · ≙ ${eur(fixMonthly(f))}/M`:""}${nd?` · ${nd}`:""}`; }
+    else { const cat=resolveFixCat(f); icon=fixIconSVG(cat.icon); tintStyle=catTint(cat.color);
+      sub=`${escapeHtml(cat.name)} · ${fixIntervalLabel(f)}${nonMonthly?` · ≙ ${eur(fixMonthly(f))}/M`:""}${nd?` · ${nd}`:""}`; }
+    el.innerHTML=`<span class="fx-cat-ic" style="${tintStyle}">${icon}</span>
       <div class="flex-1 min-w-0"><p class="font-semibold text-[14.5px] truncate">${escapeHtml(f.name)}</p><p class="c-sub text-[12px] mt-0.5 truncate">${sub}</p></div>
-      <span class="mono font-bold text-[15px] shrink-0 mr-1">${eur(num(f.amount))}<span class="c-sub text-[11px] font-normal"> ${fixIntervalShort(f)}</span></span>
+      <span class="mono font-bold text-[15px] shrink-0 mr-1"${isIncome?' style="color:var(--accent)"':''}>${isIncome?"+":""}${eur(num(f.amount))}<span class="c-sub text-[11px] font-normal"> ${fixIntervalShort(f)}</span></span>
       <div class="flex flex-col gap-2 shrink-0"><button class="iconbtn fx-edit" data-id="${f.id}" title="Bearbeiten">${icoEdit}</button><button class="iconbtn danger fx-del" data-id="${f.id}" title="Löschen">${icoTrash}</button></div>`;
-    box.appendChild(el); });
+    return el; };
+  costs.forEach(f=>box.appendChild(fxRow(f,false)));
+  const iwrap=$("#fx-income-wrap"), ibox=$("#fx-income-list");
+  if(iwrap){ iwrap.classList.toggle("hidden", incomes.length===0);
+    if(ibox){ ibox.innerHTML=""; incomes.forEach(f=>ibox.appendChild(fxRow(f,true))); }
+    const it=$("#fx-income-total"); if(it) it.textContent=eur(incomeTotal()); }
   $$(".fx-edit").forEach(b=>b.addEventListener("click",()=>openFixEdit(b.dataset.id)));
   $$(".fx-del").forEach(b=>b.addEventListener("click",()=>{ fixed=fixed.filter(x=>x.id!==b.dataset.id); DB.saveFixed(fixed); renderFixed(); renderInventory(); showToast(t("toast.deleted")); }));
 }
@@ -3827,7 +3842,7 @@ function setFixForm(open){ fxFormOpen=open; $("#fx-form").classList.toggle("hidd
   if(open && $("#fx-anchor") && !$("#fx-anchor").value) $("#fx-anchor").value=fixTodayISO();
   $("#fx-toggle-ic").style.transform=open?"rotate(45deg)":"rotate(0deg)";
   $("#fx-toggle").querySelector("span").textContent= open ? (lang==="en"?"Close":"Schließen") : t("fix.add");
-  if(!open){ editingFixId=null; $("#fx-name").value=""; $("#fx-amount").value=""; if($("#fx-interval")) $("#fx-interval").value="month"; if($("#fx-interval-days")){ $("#fx-interval-days").value=""; $("#fx-interval-days").classList.add("hidden"); } if($("#fx-anchor")) $("#fx-anchor").value=fixTodayISO(); refreshFixCatSelect(); const first=getExpenseCats()[0]; if($("#fx-cat")) $("#fx-cat").value=first?first.id:""; refreshPaySelects(); if($("#fx-paymethod")) $("#fx-paymethod").value=""; $("#fx-add").textContent=t("btn.add"); } }
+  if(!open){ editingFixId=null; $("#fx-name").value=""; $("#fx-amount").value=""; if($("#fx-interval")) $("#fx-interval").value="month"; if($("#fx-interval-days")){ $("#fx-interval-days").value=""; $("#fx-interval-days").classList.add("hidden"); } if($("#fx-anchor")) $("#fx-anchor").value=fixTodayISO(); refreshFixCatSelect(); const first=getExpenseCats()[0]; if($("#fx-cat")) $("#fx-cat").value=first?first.id:""; refreshPaySelects(); if($("#fx-paymethod")) $("#fx-paymethod").value=""; $("#fx-add").textContent=t("btn.add"); if(typeof applyFxType==="function") applyFxType("expense"); } }
 $("#fx-toggle").addEventListener("click",()=>setFixForm(!fxFormOpen));
 $("#fx-cancel").addEventListener("click",()=>setFixForm(false));
 $("#fx-add").addEventListener("click",()=>{ const name=$("#fx-name").value.trim(), amount=num($("#fx-amount").value); const sc=$("#fx-cat"); let catId=sc?sc.value:""; if(catId==="__new__") catId="";
@@ -3836,11 +3851,19 @@ $("#fx-add").addEventListener("click",()=>{ const name=$("#fx-name").value.trim(
   if(!name){ flashError($("#fx-name")); return; } if(amount<=0){ flashError($("#fx-amount")); return; }
   if(iv==="custom" && (!ivDays||ivDays<1)){ flashError($("#fx-interval-days")); return; }
   const anchor=($("#fx-anchor")&&$("#fx-anchor").value)||fixTodayISO();
-  const patch={name,amount,catId,payMethodId,interval:iv,intervalDays:ivDays,anchor};
-  if(editingFixId){ const f=fixed.find(x=>x.id===editingFixId); if(f){ Object.assign(f,patch); delete f.cat; } }
-  else fixed.unshift(Object.assign({id:"fx"+Date.now()},patch));
+  const isInc = fxType==="income";
+  const patch={name,amount,catId:isInc?"":catId,payMethodId:isInc?"":payMethodId,interval:iv,intervalDays:ivDays,anchor,kind:isInc?"income":undefined};
+  if(editingFixId){ const f=fixed.find(x=>x.id===editingFixId); if(f){ Object.assign(f,patch); delete f.cat; if(!isInc) delete f.kind; } }
+  else { const o=Object.assign({id:"fx"+Date.now()},patch); if(!isInc) delete o.kind; fixed.unshift(o); }
   DB.saveFixed(fixed); setFixForm(false); renderFixed(); renderInventory(); showToast(t("toast.saved")); });
 if($("#fx-interval")) $("#fx-interval").addEventListener("change",()=>{ const c=$("#fx-interval").value==="custom"; if($("#fx-interval-days")) $("#fx-interval-days").classList.toggle("hidden",!c); });
+/* Typ-Umschalter Ausgabe/Einnahme (v5.26.12): Einnahmen brauchen keine Kategorie/Zahlart */
+let fxType = "expense";
+function applyFxType(ty){ fxType = ty==="income" ? "income" : "expense"; const inc = fxType==="income";
+  $$("#fx-type button").forEach(b=>b.setAttribute("aria-selected", b.dataset.ftype===fxType?"true":"false"));
+  const cw=$("#fx-cat-wrap"), pw=$("#fx-paymethod-wrap"); if(cw) cw.classList.toggle("hidden",inc); if(pw) pw.classList.toggle("hidden",inc);
+  const ab=$("#fx-add"); if(ab && !editingFixId) ab.textContent = inc ? "Einnahme hinzufügen" : t("btn.add"); }
+$$("#fx-type button").forEach(b=>b.addEventListener("click",()=>applyFxType(b.dataset.ftype)));
 function openFixEdit(id){ const f=fixed.find(x=>x.id===id); if(!f) return; editingFixId=id;
   $("#fx-name").value=f.name; $("#fx-amount").value=String(f.amount).replace(".",","); refreshFixCatSelect();
   if($("#fx-interval")) $("#fx-interval").value=f.interval||"month";
@@ -3848,7 +3871,8 @@ function openFixEdit(id){ const f=fixed.find(x=>x.id===id); if(!f) return; editi
   if($("#fx-anchor")) $("#fx-anchor").value=f.anchor||fixTodayISO();
   refreshPaySelects(); if($("#fx-paymethod")) $("#fx-paymethod").value=(f.payMethodId && payMethodById(f.payMethodId))?f.payMethodId:"";
   const sc=$("#fx-cat"); if(sc){ if(f.catId && getExpenseCats().some(c=>c.id===f.catId)) sc.value=f.catId; else { const first=getExpenseCats()[0]; sc.value=first?first.id:""; } }
-  $("#fx-add").textContent=t("btn.save"); fxFormOpen=true; $("#fx-form").classList.remove("hidden"); $("#fx-toggle-ic").style.transform="rotate(45deg)"; $("#fx-toggle").querySelector("span").textContent=(lang==="en"?"Close":"Schließen"); }
+  $("#fx-add").textContent=t("btn.save"); fxFormOpen=true; $("#fx-form").classList.remove("hidden"); $("#fx-toggle-ic").style.transform="rotate(45deg)"; $("#fx-toggle").querySelector("span").textContent=(lang==="en"?"Close":"Schließen");
+  applyFxType(f.kind==="income"?"income":"expense"); }
 
 /* ===== 10c · MONATS-REPORT + EXPORT ===== */
 let rpKey=null;   // "YYYY-M"
@@ -3982,7 +4006,7 @@ function renderSplit(list){
   if(rpSplit==="expenses"){
     if(!fixed.length){ box.innerHTML=`<p class="c-sub text-[13px] text-center py-6">Keine Fixkosten hinterlegt.</p>`; return; }
     const mult = rpScope==="year" ? 12 : 1;
-    const rows=[...fixed].sort((a,b)=>fixMonthly(b)-fixMonthly(a));
+    const rows=fixed.filter(f=>f.kind!=="income").sort((a,b)=>fixMonthly(b)-fixMonthly(a));
     box.innerHTML=rows.map(f=>`<div class="brk"><span>${escapeHtml(f.name||"—")}</span><span class="mono">${eur(fixMonthly(f)*mult)}</span></div>`).join("")
       + `<div class="brk brk-total"><span>Gesamt · ${scopeLabel()}</span><span class="mono font-bold">${eur(fixedTotal()*mult)}</span></div>`;
     return;
@@ -4048,12 +4072,13 @@ function renderReport(){
   const ship = list.reduce((s,f)=>s+num(f.ship)*(f.qty||1),0);
   const profit = list.reduce((s,f)=>s+flipProfit(f),0);
   const fx   = fixedTotal() * (rpScope==="year" ? 12 : 1);
-  const net  = profit-fx;
+  const inc  = incomeTotal() * (rpScope==="year" ? 12 : 1);
+  const net  = profit-fx+inc;
   const margin = rev>0 ? profit/rev*100 : 0;
   const units = list.reduce((s,f)=>s+(f.qty||1),0);
 
   const pe=$("#rp-profit"); pe.textContent=(net>=0?"+":"")+eur(net); pe.style.color=net>=0?"var(--accent)":"var(--danger)";
-  $("#rp-profit-sub").textContent=`nach Fixkosten · ${scopeLabel()}`;
+  $("#rp-profit-sub").textContent=`${inc>0?"nach Fixkosten & Einnahmen":"nach Fixkosten"} · ${scopeLabel()}`;
   $("#rp-rev").textContent=eur(rev);
   $("#rp-rev-sub").textContent=`Ø ${eur(list.length?rev/list.length:0)} pro Verkauf`;
   if($("#rp-expenses")){ $("#rp-expenses").textContent=eur(ek+ship+fx); $("#rp-expenses-sub").textContent=`Ware + Versand + Fixkosten (${rpScope==="year"?"Jahr":"Monat"})`; }
@@ -4080,6 +4105,8 @@ function renderReport(){
   $("#rp-b-ship").textContent="- "+eur(ship);
   $("#rp-b-fix-label").textContent = rpScope==="year" ? "Fixkosten (Jahr)" : "Fixkosten (Monat)";
   $("#rp-b-fix").textContent="- "+eur(fx);
+  if($("#rp-b-income-row")){ const showInc=inc>0; $("#rp-b-income-row").classList.toggle("hidden",!showInc);
+    if(showInc){ $("#rp-b-income-label").textContent = rpScope==="year"?"Einnahmen (Jahr)":"Einnahmen (Monat)"; $("#rp-b-income").textContent="+ "+eur(inc); } }
   const ne=$("#rp-b-net"); ne.textContent=(net>=0?"+":"")+eur(net); ne.style.color=net>=0?"var(--accent)":"var(--danger)";
 
   const buckets = rpScope==="year" ? yearBuckets(statsYear) : monthlyBuckets(6);

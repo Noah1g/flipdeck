@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v159";   // v159 (App v5.26.11): Retouren-Bereich in der Auswertung (Quote/Ruecksendekosten/Teilerstattungen + Liste, folgt Zeitraum) + optionales Ruecksendekosten-Feld im Kundenretoure-Dialog (f.returnCost)
+const VERSION    = "flipdeck-v160";   // v160 (App v5.26.12): Ausgaben & Einnahmen — wiederkehrende Einnahmen (Cashback/Erstattungen) als getypte Eintraege im Fixkosten-Bereich (Typ-Umschalter), eigene gruene Einnahmen-Sektion + Ø/Monat, Netto-Gegenrechnung in der Auswertung (Break-even/Kosten bleiben unberuehrt)
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
