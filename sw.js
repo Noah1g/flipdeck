@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v160";   // v160 (App v5.26.12): Ausgaben & Einnahmen — wiederkehrende Einnahmen (Cashback/Erstattungen) als getypte Eintraege im Fixkosten-Bereich (Typ-Umschalter), eigene gruene Einnahmen-Sektion + Ø/Monat, Netto-Gegenrechnung in der Auswertung (Break-even/Kosten bleiben unberuehrt)
+const VERSION    = "flipdeck-v161";   // v161 (App v5.26.13): To-Dos-Panel — eigene offene Aufgaben an einem Ort (Dashboard-Karte, customize-faehig), Hinzufuegen/Abhaken/Loeschen, synct ueber app_state-Key 'todos' (kollisionssichere IDs)
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;

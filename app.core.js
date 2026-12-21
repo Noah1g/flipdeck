@@ -280,6 +280,7 @@ const DB = {
   getCalcs(){ return dbLoad('calcs'); },         saveCalcs(arr){ return dbSave('calcs', arr); },
   getInventory(){ return invGetRows(); },        saveInventory(arr){ return invSaveRows(arr); },
   getFixed(){ return dbLoad('fixed'); },         saveFixed(arr){ return dbSave('fixed', arr); },
+  getTodos(){ return dbLoad('todos'); },         saveTodos(arr){ return dbSave('todos', arr); },
   getFixCfg(){ return dbLoad('fixcfg'); },       saveFixCfg(o){ return dbSave('fixcfg', o); },
   getShipCfg(){ return dbLoad('shipcfg'); },      saveShipCfg(o){ return dbSave('shipcfg', o); },
   getBackups(){ return dbLoad('backups'); },      saveBackups(a){ return dbSave('backups', a); },
@@ -769,10 +770,11 @@ async function enterApp(){
   // --- Daten aus Supabase laden (pro User getrennt via RLS) ---
   // Neue Konten starten komplett leer – keine Demo-/Beispieldaten.
   // Alle Datensätze PARALLEL laden (vorher nacheinander -> deutlich schnellerer Start)
-  const [ _flips, _calcs, _inv, _avatar, _fixed, _fixcfg, _shipcfg ] = await Promise.all([
-    DB.getFlips(), DB.getCalcs(), DB.getInventory(), DB.getAvatar(), DB.getFixed(), DB.getFixCfg(), DB.getShipCfg()
+  const [ _flips, _calcs, _inv, _avatar, _fixed, _fixcfg, _shipcfg, _todos ] = await Promise.all([
+    DB.getFlips(), DB.getCalcs(), DB.getInventory(), DB.getAvatar(), DB.getFixed(), DB.getFixCfg(), DB.getShipCfg(), DB.getTodos()
   ]);
   flips = _flips || []; calcs = _calcs || []; inventory = _inv || []; avatarUrl = _avatar || null; fixed = _fixed || [];
+  todos = Array.isArray(_todos) ? _todos : [];
   fixCfg = _fixcfg || {revenue:4000, packages:60, baseMargin:15};
   syncCustomMarkets();   // eigene Marktplätze aus fixCfg in PLATFORMS spiegeln, bevor irgendwas rendert
   shipCfg = normalizeShipCfg(_shipcfg);
@@ -1476,6 +1478,7 @@ const DASH_CARDS = [
   {key:"chart-revcost", label:"Umsatz & Gewinn",   sub:"Balken je Monat",      group:"detail"},
   {key:"chart-split",   label:"Umsatz-Aufteilung", sub:"nach Plattform",       group:"detail"},
   {key:"attention",     label:"Aufmerksamkeiten",  sub:"Warnungen & Hinweise", group:"detail"},
+  {key:"todos",         label:"To-Dos",            sub:"Eigene offene Aufgaben", group:"detail"},
   {key:"deadlines",     label:"Rückgabefristen",   sub:"Kalender & iPhone-Export", group:"detail"},
   {key:"history",       label:"Historie",          sub:"letzte Verkäufe",      group:"detail"}
 ];
@@ -1617,6 +1620,27 @@ function renderAufmerksam(){
     invFilter=b.dataset.act==="returned"?"returned":"active"; invExpanded.add(b.dataset.id); setTab("inventory"); }));
 }
 
+/* To-Dos-Panel (v5.26.13): eigene offene Aufgaben an einem Ort; synct ueber DB.saveTodos (app_state-Key 'todos') */
+const TODO_CHECK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+function renderTodos(){
+  const box=$("#todo-list"); if(!box) return;
+  const open=todos.filter(t=>!t.done), done=todos.filter(t=>t.done);
+  const cnt=$("#todo-count"); if(cnt) cnt.textContent=open.length;
+  const em=$("#todo-empty"); if(em) em.classList.toggle("hidden", todos.length>0);
+  box.innerHTML=[...open, ...done].map(t=>`<div class="todo-row${t.done?' done':''}">
+      <button type="button" class="todo-check${t.done?' checked':''}" data-id="${t.id}" aria-label="Erledigt umschalten" aria-pressed="${t.done?'true':'false'}">${t.done?TODO_CHECK_SVG:''}</button>
+      <span class="todo-text">${escapeHtml(t.text)}</span>
+      <button type="button" class="iconbtn danger todo-del" data-id="${t.id}" title="Löschen">${icoTrash}</button>
+    </div>`).join("");
+  $$("#todo-list .todo-check").forEach(b=>b.addEventListener("click",()=>toggleTodo(b.dataset.id)));
+  $$("#todo-list .todo-del").forEach(b=>b.addEventListener("click",()=>delTodo(b.dataset.id)));
+}
+function addTodo(text){ text=(text||"").trim(); if(!text) return; todos.unshift({id:"td"+Date.now().toString(36)+Math.random().toString(36).slice(2,8), text, done:false, created:Date.now()}); DB.saveTodos(todos); renderTodos(); }
+function toggleTodo(id){ const t=todos.find(x=>x.id===id); if(!t) return; t.done=!t.done; if(t.done) t.doneAt=Date.now(); else delete t.doneAt; DB.saveTodos(todos); renderTodos(); }
+function delTodo(id){ todos=todos.filter(x=>x.id!==id); DB.saveTodos(todos); renderTodos(); }
+if($("#todo-add")) $("#todo-add").addEventListener("click",()=>{ const i=$("#todo-input"); addTodo(i.value); i.value=""; i.focus(); });
+if($("#todo-input")) $("#todo-input").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); const i=$("#todo-input"); addTodo(i.value); i.value=""; } });
+
 /* Letzte Verkäufe / Letzte Bestellungen (zwei Tabellen) */
 function renderLetzteVerkaeufe(){
   const box=$("#lv-list"); if(!box) return;
@@ -1637,7 +1661,7 @@ function renderLetzteBestellungen(){
   $$("#lb-list .t2-row").forEach(b=>b.addEventListener("click",()=>{ invExpanded.add(b.dataset.id); setTab("inventory"); }));
 }
 
-function renderDashboard(){ syncFilterButtons(); renderGreeting(); renderHero(); renderGewinnVerlauf(); renderAufmerksam(); renderLetzteVerkaeufe(); renderLetzteBestellungen(); renderDeadlines(); renderHistory(); }
+function renderDashboard(){ syncFilterButtons(); renderGreeting(); renderHero(); renderGewinnVerlauf(); renderAufmerksam(); renderTodos(); renderLetzteVerkaeufe(); renderLetzteBestellungen(); renderDeadlines(); renderHistory(); }
 
 /* ===== Features & Workflow (Konto-Schalter) ===== */
 function getFeatCfg(){ let o=null; try{ o=JSON.parse(Store.get(uKey("featcfg"))||"null"); }catch(e){} if(!o||typeof o!=="object") o={}; return { images:o.images!==false, intake:o.intake===true, sellAvail:o.sellAvail===true }; }
@@ -2601,6 +2625,7 @@ setCalcMode(calcMode, false);   // Ausgangszustand ohne erneutes Schreiben herst
 
 /* ===== 10 · INVENTORY + PREISSCHUTZ ===== */
 let inventory=[], fixed=[], fixCfg={revenue:4000,packages:60,baseMargin:15};
+let todos=[];   // v5.26.13: eigene offene Aufgaben (To-Dos-Panel), synct ueber app_state-Key 'todos'
 let invQuery="", invSort="recent", invExpanded=new Set();
 let invFilter="active", bulkMode=false, bulkSel=new Set();   // v4.1: Status-Filter + Bulk-Auswahl
 let staleDays = parseInt(DB.getSetting("stale","30")) || 30;   // Ladenhüter-Schwelle (gelb); rot = 2×

@@ -1003,6 +1003,19 @@ body::before, body::after{ content:none !important; }
 .t2-name{ font-size:14px; font-weight:600; color:var(--text); min-width:0; }
 .t2-mid{ font-size:13px; }
 .t2-val{ font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; }
+/* To-Dos-Panel (v5.26.13) */
+.todo-input-row{ display:flex; gap:9px; margin-bottom:14px; }
+.todo-input-row .field{ flex:1 1 auto; }
+.todo-input-row .btn-accent{ flex:0 0 auto; padding-left:15px; padding-right:15px; display:flex; align-items:center; justify-content:center; }
+.todo-row{ display:flex; align-items:center; gap:11px; width:100%; padding:11px 8px; border-radius:10px; }
+.todo-row + .todo-row{ border-top:1px solid var(--line); }
+.todo-row:hover{ background:var(--cell-2); }
+.todo-check{ flex:0 0 auto; width:21px; height:21px; border-radius:7px; border:1.6px solid var(--line); background:var(--cell-2); display:flex; align-items:center; justify-content:center; cursor:pointer; color:#071018; transition:border-color .15s, background .15s, box-shadow .15s; }
+.todo-check:hover{ border-color:var(--accent); }
+.todo-check.checked{ background:var(--accent); border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent); }
+.todo-check svg{ width:13px; height:13px; }
+.todo-text{ flex:1 1 auto; min-width:0; font-size:14px; font-weight:500; color:var(--text); word-break:break-word; }
+.todo-row.done .todo-text{ color:var(--sub); text-decoration:line-through; }
 
 /* ===== LIQUID GLASS v5.26.1 — NEUTRALE Basis, Grün nur Akzent + Glow-Outlines
    Fix (User 2026-12-20): Hintergrund & Flächen sind wieder NEUTRAL dunkel
@@ -1198,7 +1211,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.12</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.13</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1251,7 +1264,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.26.12</span>
+        <span class="nav-ver">v5.26.13</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -1368,6 +1381,25 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <div class="panel">
         <div class="panel-h"><h3>Aufmerksamkeiten</h3></div>
         <div id="gv-attention-list" class="flex flex-col"></div>
+      </div>
+    </div>
+
+    <!-- To-Dos (v5.26.13): eigene offene Aufgaben an einem Ort — gefuellt in renderTodos() -->
+    <div class="cell p-5 mb-3" data-dash="todos">
+      <div class="flex items-center gap-2 mb-3">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <h3 class="text-[17px] font-semibold tracking-tight">To-Dos</h3>
+        <span id="todo-count" class="pill pill-mut">0</span>
+      </div>
+      <div class="todo-input-row">
+        <input id="todo-input" class="field" maxlength="200" placeholder="Neue Aufgabe… (z. B. Pakete zur Post)" />
+        <button id="todo-add" class="btn-accent" title="Aufgabe hinzufügen" aria-label="Aufgabe hinzufügen"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+      <div id="todo-list" class="flex flex-col"></div>
+      <div id="todo-empty" class="text-center py-8">
+        <svg class="mx-auto mb-3" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <p class="c-sub text-sm font-medium">Keine offenen Aufgaben 🎉</p>
+        <p class="c-sub text-[12px] mt-1">Trag oben ein, was du nicht vergessen willst.</p>
       </div>
     </div>
 
@@ -2530,7 +2562,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.12 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.13 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 
