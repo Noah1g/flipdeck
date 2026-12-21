@@ -3998,6 +3998,20 @@ function renderReport(){
   $("#rp-count").textContent=String(units);
   $("#rp-count-sub").textContent=`${list.length} ${list.length===1?"Verkauf":"Verkäufe"}`;
 
+  // Qualitäts-KPIs (v5.26.9): ROI, Retourenquote, Verlust-Posten
+  const cost = list.reduce((s,f)=>s+flipCost(f),0);           // EK + Versand (Retouren zählen 0)
+  const roi  = cost>0 ? profit/cost*100 : 0;
+  const retCount = list.filter(f=>f.returned).length;
+  const retQuote = list.length ? retCount/list.length*100 : 0;
+  const losers = list.filter(f=>!f.returned && flipProfit(f)<0);
+  const lossSum = losers.reduce((s,f)=>s+flipProfit(f),0);    // negativ
+  if($("#rp-roi")){ const e=$("#rp-roi"); e.textContent=pct(roi); e.style.color = cost>0 ? (roi>=0?"var(--accent)":"var(--danger)") : "var(--sub)"; }
+  if($("#rp-ret")){ $("#rp-ret").textContent=pct(retQuote); $("#rp-ret-sub").textContent=`${retCount} von ${list.length} retourniert`;
+    const e=$("#rp-ret"); e.style.color = (retCount>0 && retQuote>=15) ? "#E8B339" : "var(--text)"; }
+  if($("#rp-loss")){ const e=$("#rp-loss"); e.textContent=String(losers.length);
+    e.style.color = losers.length ? "var(--danger)" : "var(--accent)";
+    $("#rp-loss-sub").textContent = losers.length ? `= ${eur(lossSum)}` : "keine Minus-Verkäufe"; }
+
   $("#rp-b-rev").textContent=eur(rev);
   $("#rp-b-ek").textContent="- "+eur(ek);
   $("#rp-b-ship").textContent="- "+eur(ship);

@@ -959,6 +959,12 @@ body::before, body::after{ content:none !important; }
   #fx-kpis .cell{ padding:11px 9px !important; }
   #fx-kpis .label{ font-size:10px; line-height:1.25; min-height:2.5em; margin-bottom:5px; }
   #fx-kpis .tnum{ font-size:15px !important; white-space:nowrap; letter-spacing:-.015em; }
+  /* Qualitaets-KPIs (ROI/Retourenquote/Verlust-Posten): kompakter 3er-Strip, Labels gleich hoch -> Werte fluchten */
+  #rp-kpis2{ gap:8px !important; }
+  #rp-kpis2 .cell{ padding:11px 9px !important; }
+  #rp-kpis2 .label{ font-size:10px; line-height:1.2; min-height:2.4em; margin-bottom:5px; }
+  #rp-kpis2 .c-sub{ font-size:10px; line-height:1.25; }
+  #rp-kpis2 .tnum{ font-size:16px !important; white-space:nowrap; letter-spacing:-.015em; }
 }
 .hero-card{ background:var(--cell); border:1px solid var(--line); border-radius:var(--radius); padding:20px 20px 18px; }
 .hero-card .hc-label{ font-size:13px; color:var(--sub); font-weight:600; margin-bottom:10px; }
@@ -1188,7 +1194,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.8</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.9</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1241,7 +1247,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.26.8</span>
+        <span class="nav-ver">v5.26.9</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -2046,6 +2052,13 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <div class="cell p-4"><p class="label mb-1.5">Verkäufe</p><p id="rp-count" class="tnum font-bold leading-none" style="font-size:clamp(22px,5vw,27px)">0</p><p id="rp-count-sub" class="c-sub text-[11.5px] mt-2">Stück</p></div>
     </div>
 
+    <!-- Qualitäts-KPIs (v5.26.9): ROI, Retourenquote, Verlust-Posten — gefüllt in renderReport() -->
+    <div id="rp-kpis2" class="grid grid-cols-3 gap-3 mb-3">
+      <div class="cell p-4"><p class="label mb-1.5">ROI</p><p id="rp-roi" class="tnum font-bold leading-none" style="font-size:clamp(18px,4.4vw,23px)">0,0 %</p><p id="rp-roi-sub" class="c-sub text-[11.5px] mt-2">Gewinn je € Einsatz</p></div>
+      <div class="cell p-4"><p class="label mb-1.5">Retourenquote</p><p id="rp-ret" class="tnum font-bold leading-none" style="font-size:clamp(18px,4.4vw,23px)">0,0 %</p><p id="rp-ret-sub" class="c-sub text-[11.5px] mt-2">0 von 0 retourniert</p></div>
+      <div class="cell p-4"><p class="label mb-1.5">Verlust-Posten</p><p id="rp-loss" class="tnum font-bold leading-none" style="font-size:clamp(18px,4.4vw,23px)">0</p><p id="rp-loss-sub" class="c-sub text-[11.5px] mt-2">keine Minus-Verkäufe</p></div>
+    </div>
+
     <div class="grid lg:grid-cols-2 gap-3 mb-3">
       <div class="cell p-5">
         <h3 class="text-[15px] font-semibold tracking-tight mb-3">Aufschlüsselung</h3>
@@ -2484,7 +2497,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.8 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.9 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 
