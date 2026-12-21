@@ -965,6 +965,10 @@ body::before, body::after{ content:none !important; }
   #rp-kpis2 .label{ font-size:10px; line-height:1.2; min-height:2.4em; margin-bottom:5px; }
   #rp-kpis2 .c-sub{ font-size:10px; line-height:1.25; }
   #rp-kpis2 .tnum{ font-size:16px !important; white-space:nowrap; letter-spacing:-.015em; }
+  /* Retouren-Kennzahlen: lange Labels (Ruecksendekosten/Teilerstattungen) sauber, Werte fluchten */
+  #rp-ret-kpis > div{ padding:10px 9px !important; }
+  #rp-ret-kpis .label{ font-size:9.5px; line-height:1.2; min-height:2.4em; margin-bottom:4px; }
+  #rp-ret-kpis .tnum{ font-size:15px !important; white-space:nowrap; letter-spacing:-.015em; }
 }
 .hero-card{ background:var(--cell); border:1px solid var(--line); border-radius:var(--radius); padding:20px 20px 18px; }
 .hero-card .hc-label{ font-size:13px; color:var(--sub); font-weight:600; margin-bottom:10px; }
@@ -1194,7 +1198,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.10</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.11</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1247,7 +1251,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.26.10</span>
+        <span class="nav-ver">v5.26.11</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -2094,6 +2098,20 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <div id="rp-split"></div>
     </div>
 
+    <!-- Retouren-Bereich (v5.26.11): konsolidierte Uebersicht der Kundenretouren im Zeitraum — gefuellt in renderReturns() -->
+    <div class="cell p-5 mb-3" id="rp-returns-card">
+      <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
+        <h3 class="text-[15px] font-semibold tracking-tight">Retouren</h3>
+        <span id="rp-ret-count" class="pill pill-mut">0</span>
+      </div>
+      <div class="grid grid-cols-3 gap-3 mb-4" id="rp-ret-kpis">
+        <div class="rounded-[12px] p-3" style="background:var(--cell-2);border:1px solid var(--line)"><p class="label mb-1">Quote</p><p id="rp-ret-rate" class="tnum font-bold" style="font-size:clamp(16px,4vw,20px)">0,0 %</p></div>
+        <div class="rounded-[12px] p-3" style="background:var(--cell-2);border:1px solid var(--line)"><p class="label mb-1">Rücksendekosten</p><p id="rp-ret-cost" class="tnum font-bold" style="font-size:clamp(16px,4vw,20px);color:var(--danger)">0,00 €</p></div>
+        <div class="rounded-[12px] p-3" style="background:var(--cell-2);border:1px solid var(--line)"><p class="label mb-1">Teilerstattungen</p><p id="rp-ret-refund" class="tnum font-bold" style="font-size:clamp(16px,4vw,20px);color:var(--danger)">0,00 €</p></div>
+      </div>
+      <div id="rp-ret-list"></div>
+    </div>
+
     <div class="cell p-5 mb-3">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-[15px] font-semibold tracking-tight">Verkäufe</h3>
@@ -2497,7 +2515,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.10 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.11 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 

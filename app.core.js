@@ -1771,7 +1771,7 @@ function openFlipDetail(id){ const f=flips.find(x=>x.id===id); if(!f) return;
     </div>
     ${ trackUrl(f.carrier,f.tracking) ? `<div class="mb-3">${trackLinkHTML(f.carrier,f.tracking,"Verkauf verfolgen")}</div>` : "" }
     <div class="mb-3">${researchHTML(f.name,f.ean)}</div>
-    ${ f.returned ? `<div class="rounded-[14px] p-3 mb-3" style="background:color-mix(in srgb,#f5a524 12%,transparent);border:1px solid color-mix(in srgb,#f5a524 40%,var(--line))"><p class="text-[12.5px] font-semibold" style="color:#f5a524">↩ Als Kundenretoure gebucht${f.returnDate?` · ${fmtDate(f.returnDate)}`:""}</p><p class="c-sub text-[11px] mt-0.5">Dieser Verkauf zählt nicht mehr für Umsatz &amp; Gewinn.</p></div>` : "" }
+    ${ f.returned ? `<div class="rounded-[14px] p-3 mb-3" style="background:color-mix(in srgb,#f5a524 12%,transparent);border:1px solid color-mix(in srgb,#f5a524 40%,var(--line))"><p class="text-[12.5px] font-semibold" style="color:#f5a524">↩ Als Kundenretoure gebucht${f.returnDate?` · ${fmtDate(f.returnDate)}`:""}</p><p class="c-sub text-[11px] mt-0.5">Dieser Verkauf zählt nicht mehr für Umsatz &amp; Gewinn.${num(f.returnCost)>0?` · Rücksendekosten ${eur(num(f.returnCost))}`:""}</p></div>` : "" }
     ${ (!f.returned && num(f.refund)>0) ? `<div class="rounded-[14px] p-3 mb-3" style="background:color-mix(in srgb,#f5a524 12%,transparent);border:1px solid color-mix(in srgb,#f5a524 40%,var(--line))"><p class="text-[12.5px] font-semibold" style="color:#f5a524">€ Teilerstattung ${eur(num(f.refund))}</p><p class="c-sub text-[11px] mt-0.5">Umsatz &amp; Gewinn dieses Verkaufs sind um diesen Betrag reduziert.</p></div>` : "" }
     <p class="label mb-2">Aktionen</p>
     <div class="grid grid-cols-2 gap-2 mb-2">
@@ -1853,12 +1853,14 @@ function openCustomerReturn(id){ const f=flips.find(x=>x.id===id); if(!f) return
       <label class="cr-opt"><input type="radio" name="cr-dest" value="aware"><span><b>Als A-Ware zurück</b><span class="c-sub">Neuwertig/ungeöffnet — erhöht den Original-Bestand (oder neuer A-Artikel).</span></span></label>
       <label class="cr-opt"><input type="radio" name="cr-dest" value="none"><span><b>Nicht ins Lager</b><span class="c-sub">Entsorgt / Totalverlust — kein Bestand.</span></span></label>
     </div>
+    <div class="mb-4"><label class="label" for="cr-cost">Rücksendekosten (optional)</label><input id="cr-cost" class="field tnum" inputmode="decimal" placeholder="z. B. 4,50" value="${f.returnCost?String(num(f.returnCost)).replace(".",","):""}"><p class="c-sub text-[11px] mt-1">Porto, das <b>du</b> für die Rücksendung zahlst — erscheint im Retouren-Bereich der Auswertung.</p></div>
     <div class="grid grid-cols-2 gap-3"><button id="cr-cancel" class="btn-ghost">Abbrechen</button><button id="cr-ok" class="btn-accent">Retoure buchen</button></div>
   </div></div>`;
   $("#ov").addEventListener("click",e=>{ if(e.target.id==="ov") $("#modal-root").innerHTML=""; });
   $("#cr-cancel").addEventListener("click",()=>$("#modal-root").innerHTML="");
   $("#cr-ok").addEventListener("click",()=>{
     const dest=(document.querySelector('input[name="cr-dest"]:checked')||{}).value||"bware";
+    const rc=num($("#cr-cost").value); if(rc>0) f.returnCost=rc; else delete f.returnCost;
     f.returned=true; f.returnDate=new Date().toISOString(); DB.saveFlips(flips);
     if(dest==="aware"){
       const it=f.invId && inventory.find(x=>x.id===f.invId);
@@ -1875,7 +1877,7 @@ function openCustomerReturn(id){ const f=flips.find(x=>x.id===id); if(!f) return
   });
 }
 function undoCustomerReturn(id){ const f=flips.find(x=>x.id===id); if(!f) return;
-  delete f.returned; delete f.returnDate; DB.saveFlips(flips);
+  delete f.returned; delete f.returnDate; delete f.returnCost; DB.saveFlips(flips);
   $("#modal-root").innerHTML=""; renderDashboard(); renderTrackerList(); if(typeof renderReport==="function") renderReport();
   showToast("Retoure rückgängig – Verkauf zählt wieder"); }
 
@@ -4004,6 +4006,31 @@ function renderSplit(list){
     sub:`${r.units} Stk verkauft · ${eur(r.revenue)} Umsatz` })), maxV);
 }
 
+/* Retouren-Bereich (v5.26.11): konsolidierte Kundenretouren im gewählten Zeitraum.
+   Nutzt dieselbe scopeFlips()-Liste wie die Auswertung -> folgt Monat/Jahr. */
+function renderReturns(){
+  const card=$("#rp-returns-card"); if(!card) return;
+  const list = scopeFlips();
+  const returned = list.filter(f=>f.returned);
+  const rate = list.length ? returned.length/list.length*100 : 0;
+  const retCost = returned.reduce((s,f)=>s+num(f.returnCost),0);
+  const refundSum = list.reduce((s,f)=>s+num(f.refund),0);
+  $("#rp-ret-count").textContent = String(returned.length);
+  const re=$("#rp-ret-rate"); re.textContent = pct(rate); re.style.color = (returned.length && rate>=15) ? "#E8B339" : "var(--text)";
+  $("#rp-ret-cost").textContent = eur(retCost);
+  $("#rp-ret-refund").textContent = eur(refundSum);
+  const box=$("#rp-ret-list"); if(!box) return;
+  if(!returned.length){ box.innerHTML=`<p class="c-sub text-[13px] text-center py-5">Keine Retouren in ${scopeLabel()} 🎉</p>`; return; }
+  box.innerHTML = returned.slice().sort((a,b)=>new Date(b.returnDate||b.date)-new Date(a.returnDate||a.date)).map(f=>{
+    const plat=PLATFORMS[f.platform]||PLATFORMS.ebay;
+    const parts=[`urspr. ${eur(num(f.payout)*(f.qty||1))}`];
+    if(num(f.returnCost)>0) parts.unshift(`Rücksendung ${eur(num(f.returnCost))}`);
+    if(num(f.refund)>0) parts.unshift(`Erstattung ${eur(num(f.refund))}`);
+    return `<button type="button" class="att2-row" data-id="${f.id}"><span class="att2-dot" style="background:#f5a524"></span><span class="att2-txt"><b>${escapeHtml(f.name||"—")}</b><span class="c-sub">${plat.label} · ${fmtDate(f.returnDate||f.date)} · ${parts.join(" · ")}</span></span></button>`;
+  }).join("");
+  $$("#rp-ret-list .att2-row").forEach(b=>b.addEventListener("click",()=>openFlipDetail(b.dataset.id)));
+}
+
 function renderReport(){
   const sel=$("#rp-month"); if(!sel) return;
   const months=reportMonths();
@@ -4063,6 +4090,7 @@ function renderReport(){
     : `Umsatz <b>${eur(sumR)}</b> · Gewinn <b style="color:${sumP>=0?'var(--accent)':'var(--danger)'}">${eur(sumP)}</b>`;
 
   renderSplit(list);
+  if(typeof renderReturns==="function") renderReturns();
 
   const box=$("#rp-list");
   $("#rp-list-count").textContent=units;

@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v158";   // v158 (App v5.26.10): Dashboard-Steuer-Warnung in den Aufmerksamkeiten (gelb ab 70%, rot ab 100%; Privat DAC7 30/2.000 EUR, KU 25k/100k), Klick springt ins Geschaeft-Tab zur Steuer-Grenzen-Karte
+const VERSION    = "flipdeck-v159";   // v159 (App v5.26.11): Retouren-Bereich in der Auswertung (Quote/Ruecksendekosten/Teilerstattungen + Liste, folgt Zeitraum) + optionales Ruecksendekosten-Feld im Kundenretoure-Dialog (f.returnCost)
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
