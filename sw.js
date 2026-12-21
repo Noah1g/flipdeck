@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v157";   // v157 (App v5.26.9): Auswertung - neue Qualitaets-KPI-Reihe (ROI, Retourenquote, Verlust-Posten) unter den 5 Haupt-Kacheln; folgt dem Zeitraum-Umschalter, Retouren korrekt gezaehlt; Mobile-Strip mit fluchtenden Werten
+const VERSION    = "flipdeck-v158";   // v158 (App v5.26.10): Dashboard-Steuer-Warnung in den Aufmerksamkeiten (gelb ab 70%, rot ab 100%; Privat DAC7 30/2.000 EUR, KU 25k/100k), Klick springt ins Geschaeft-Tab zur Steuer-Grenzen-Karte
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;

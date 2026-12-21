@@ -1603,6 +1603,7 @@ function dashAttentionItems(){
     if(st==="stock"){ const age=Math.floor((Date.now()-new Date(it.touchedAt||it.date||Date.now()).getTime())/86400000); if(age>=staleDays) items.push({prio:age>=staleDays*2?10:20,col:age>=staleDays*2?"var(--danger)":"#f5a524",title:"Ladenhüter",sub:`${it.name} · ${age} Tage im Lager`,id:it.id,act:"inv"}); }
     if(st==="returned" && it.supReturn && it.supReturn.refund!=="refunded") items.push({prio:40,col:"#f5a524",title:"Offene Erstattung",sub:`${it.name} · ${eur((it.supReturn.amount)||num(it.ek)*(it.qty||1))}`,id:it.id,act:"returned"});
   });
+  try{ if(typeof taxLimitWarnings==="function") taxLimitWarnings().forEach(x=>items.push(x)); }catch(e){}
   return items.sort((a,b)=>a.prio-b.prio);
 }
 function renderAufmerksam(){
@@ -1610,7 +1611,10 @@ function renderAufmerksam(){
   const items=dashAttentionItems();
   if(!items.length){ box.innerHTML=`<p class="c-sub text-[13px]" style="padding:18px 6px;text-align:center">Alles im grünen Bereich 🎉</p>`; return; }
   box.innerHTML=items.slice(0,6).map(a=>`<button type="button" class="att2-row" data-act="${a.act}" data-id="${a.id}"><span class="att2-dot" style="background:${a.col}"></span><span class="att2-txt"><b>${escapeHtml(a.title)}</b><span class="c-sub">${escapeHtml(a.sub)}</span></span></button>`).join("");
-  $$("#gv-attention-list .att2-row").forEach(b=>b.addEventListener("click",()=>{ invFilter=b.dataset.act==="returned"?"returned":"active"; invExpanded.add(b.dataset.id); setTab("inventory"); }));
+  $$("#gv-attention-list .att2-row").forEach(b=>b.addEventListener("click",()=>{
+    if(b.dataset.act==="tax"){ setTab("profil"); if(typeof setSettingsCat==="function") setSettingsCat("geschaeft");
+      setTimeout(()=>{ const c=$("#taxlimit-card"); if(c){ try{ c.scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} } }, 300); return; }
+    invFilter=b.dataset.act==="returned"?"returned":"active"; invExpanded.add(b.dataset.id); setTab("inventory"); }));
 }
 
 /* Letzte Verkäufe / Letzte Bestellungen (zwei Tabellen) */
@@ -3912,6 +3916,38 @@ function renderTaxLimits(){
   typeEl.textContent=label;
   introEl.innerHTML=intro;
   box.innerHTML=rows;
+}
+
+/* Dashboard-Warnung (v5.26.10): meldet, wenn der Verkäufer-Typ eine gesetzliche
+   Schwelle erreicht (>=70 % gelb, >=100 % rot). Wird in dashAttentionItems()
+   eingehängt und erscheint so im Aufmerksamkeiten-Panel der Übersicht.
+   Gewerblich-regelbesteuert = keine Grenze -> keine Warnung. */
+function taxLimitWarnings(){
+  const out=[], yr=new Date().getFullYear();
+  const cur=taxYearStats(yr), prev=taxYearStats(yr-1);
+  const add=(ratio, nearSub, overSub)=>{
+    if(!isFinite(ratio) || ratio<0.7) return;
+    const over=ratio>=1;
+    out.push({ prio: over?8:25, col: over?"var(--danger)":"#f5a524",
+      title: over?"Steuer-Grenze überschritten":"Steuer-Grenze naht",
+      sub: over?overSub:nearSub, id:"tax", act:"tax" });
+  };
+  if(acctType==="privat"){
+    add(cur.cnt/30,
+      `Privat: ${cur.cnt} von 30 Verkäufen ${yr} (${Math.round(cur.cnt/30*100)} %)`,
+      `Privat: ${cur.cnt} Verkäufe ${yr} — DAC7-Meldegrenze (30) erreicht`);
+    add(cur.rev/2000,
+      `Privat: ${eur(cur.rev)} von ${eur(2000)} Umsatz ${yr} (${Math.round(cur.rev/2000*100)} %)`,
+      `Privat: ${eur(cur.rev)} Umsatz ${yr} — DAC7-Grenze (2.000 €) erreicht`);
+  } else if(kuMode){
+    add(prev.rev/25000,
+      `Kleinunternehmer: Vorjahr ${eur(prev.rev)} / ${eur(25000)} (${Math.round(prev.rev/25000*100)} %)`,
+      `Kleinunternehmer: Vorjahr ${eur(prev.rev)} über 25.000 € → Regelbesteuerung`);
+    add(cur.rev/100000,
+      `Kleinunternehmer: ${yr} ${eur(cur.rev)} / ${eur(100000)} (${Math.round(cur.rev/100000*100)} %)`,
+      `Kleinunternehmer: ${yr} ${eur(cur.rev)} über 100.000 € → Regelbesteuerung`);
+  }
+  return out;
 }
 
 /* =====================================================================
