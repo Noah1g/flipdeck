@@ -814,6 +814,7 @@ async function enterApp(){
   renderCalcHistory(); calc();
   refreshPendingBadge(true);   // Owner: offene Registrierungsanfragen melden (Toast + Badge + Dashboard-Hinweis)
   initHistory();               // Undo/Redo-Ausgangspunkt setzen
+  ebayInit().catch(()=>{});     // eBay-Karte verdrahten + Rückkehr von der Zustimmung behandeln (fire-and-forget)
   if((!taxCfg || !taxCfg.onboarded) && Store.get(uKey("onboarded"))!=="1") setTimeout(openAccountSetup, 300); else startTourIfNew();   // Ersteinrichtung nur beim allerersten Login dieses KONTOS (kontoweit, nicht pro Gerät); sonst ggf. Erst-Login-Tour
 }
 function hideSplash(){ const s=$("#boot-splash"); if(s) s.classList.add("hidden"); }
@@ -4756,6 +4757,182 @@ if($("#csv-import")) $("#csv-import").addEventListener("click",()=>{ const i=$("
 if($("#csv-import-input")) $("#csv-import-input").addEventListener("change",function(){ const f=this.files&&this.files[0]; if(!f) return;
   const r=new FileReader(); r.onload=()=>{ try{ const rows=parseCSV(r.result); if(rows.length<2){ showToast("CSV enthält keine Datenzeilen"); } else openCsvImportModal(rows); }catch(err){ console.warn("[csv]",err&&err.message); showToast("CSV konnte nicht gelesen werden"); } this.value=""; };
   r.onerror=()=>showToast("Datei konnte nicht gelesen werden"); r.readAsText(f); });
+
+/* =====================================================================
+   eBay-Anbindung · Phase 1 (v5.26.14)
+   Verbinden (OAuth, serverseitig) + Verkäufe importieren (Fulfillment).
+   Secrets liegen ausschließlich in Vercel; der Client spricht nur die
+   eigenen /api/ebay/*-Endpoints mit dem Supabase-JWT an (nie direkt eBay).
+   Gebühren werden geschätzt (eBay-Standard-% bzw. Bestands-Kategorie);
+   exakte Gebühren folgen (Finances-API, Phase 1b). EK wird – wo möglich –
+   aus dem Bestand über die EAN gematcht; Dedup über ebayLineItemId.
+   ===================================================================== */
+const EBAY_EST_FEE_PCT = 12;
+let _ebayConnected = false, _ebayBusy = false;
+
+async function ebayJWT(){ try{ const { data:{ session } } = await sb.auth.getSession(); return session ? session.access_token : null; }catch(e){ return null; } }
+async function ebayApi(path, opts){
+  const jwt = await ebayJWT(); if(!jwt) throw new Error("not_authenticated");
+  const res = await fetch("/api/ebay/"+path, Object.assign({ headers:{ Authorization:"Bearer "+jwt } }, opts||{}));
+  let body={}; try{ body = await res.json(); }catch(e){}
+  return { ok:res.ok, status:res.status, body };
+}
+function ebayFmtDate(iso){ try{ return new Date(iso).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
+
+/* Karte in Profil→Geschäft je nach Status umschalten (Verbinden / Verbunden+Sync). */
+function ebaySetRow(state, info){
+  const btn=$("#intg-ebay"); if(!btn) return;
+  const row=btn.closest(".intg-row"); if(!row) return;
+  const statusEl=row.querySelector(".intg-status");
+  const descEl=row.querySelector(".intg-desc");
+  let dis=row.querySelector(".intg-disc");
+  if(state==="connected"){
+    btn.disabled=false; btn.textContent="Verkäufe holen"; btn.classList.remove("btn-ghost"); btn.classList.add("btn-accent");
+    if(statusEl){ statusEl.textContent="Verbunden"; statusEl.className="intg-status"; statusEl.style.color="var(--accent)"; }
+    if(descEl) descEl.textContent = (info && info.last_sync) ? ("Zuletzt synchronisiert: "+ebayFmtDate(info.last_sync)) : "Verbunden — bereit zum Import";
+    if(!dis){ dis=document.createElement("button"); dis.type="button"; dis.className="intg-disc"; dis.textContent="Trennen";
+      dis.style.cssText="flex:0 0 auto;background:none;border:none;color:var(--sub);font-size:12px;cursor:pointer;text-decoration:underline;padding:0 6px";
+      dis.addEventListener("click", ebayDisconnect); btn.parentNode.insertBefore(dis, btn); }
+    dis.style.display="";
+  } else if(state==="ready"){
+    btn.disabled=false; btn.textContent="Verbinden"; btn.classList.add("btn-ghost"); btn.classList.remove("btn-accent");
+    if(statusEl){ statusEl.textContent="Bereit"; statusEl.className="intg-status next"; statusEl.style.color=""; }
+    if(descEl) descEl.textContent="Verkäufe & Stornos automatisch importieren";
+    if(dis) dis.style.display="none";
+  } else {
+    btn.disabled=true; btn.textContent="Verbinden";
+    if(dis) dis.style.display="none";
+  }
+}
+
+async function ebayRefreshStatus(){
+  const btn=$("#intg-ebay"); if(!btn) return;
+  let st=null;
+  try{ const r=await ebayApi("status"); if(r.body && typeof r.body==="object") st=r.body; }
+  catch(e){ return; }   // nicht eingeloggt / lokale Vorschau ohne /api: Karte unverändert lassen
+  if(!st) return;
+  if(st.connected){ _ebayConnected=true; ebaySetRow("connected", st); }
+  else if(st.configured){ _ebayConnected=false; ebaySetRow("ready"); }
+  else { _ebayConnected=false; ebaySetRow("notconfigured"); }
+}
+
+async function ebayConnect(){
+  const btn=$("#intg-ebay"); const old=btn.textContent; _ebayBusy=true; btn.disabled=true; btn.textContent="Öffne eBay …";
+  try{
+    const r=await ebayApi("connect");
+    if(r.ok && r.body && r.body.url){ window.location.href=r.body.url; return; }   // Vollweiterleitung zur eBay-Zustimmung
+    showToast(r.body && r.body.error==="ebay_not_configured" ? "eBay ist noch nicht konfiguriert" : "Verbindung fehlgeschlagen");
+  }catch(e){ showToast(e.message==="not_authenticated" ? "Bitte zuerst einloggen" : "Keine Verbindung zum Server"); }
+  btn.disabled=false; btn.textContent=old; _ebayBusy=false;
+}
+
+async function ebaySync(){
+  const btn=$("#intg-ebay"); const old=btn.textContent; _ebayBusy=true; btn.disabled=true; btn.textContent="Hole Verkäufe …";
+  try{
+    const r=await ebayApi("sync");
+    btn.disabled=false; btn.textContent=old; _ebayBusy=false;
+    if(!r.ok){
+      if(r.status===409 || (r.body&&r.body.error==="not_connected")){ _ebayConnected=false; ebaySetRow("ready"); showToast("eBay ist nicht (mehr) verbunden"); }
+      else showToast("Sync fehlgeschlagen"+(r.body&&r.body.error?(": "+r.body.error):""));
+      return;
+    }
+    ebayRefreshStatus();   // last_sync aktualisieren
+    const sales=(r.body && Array.isArray(r.body.sales)) ? r.body.sales : [];
+    if(!sales.length){ showToast("Keine neuen Verkäufe gefunden"); return; }
+    ebayOpenImportModal(sales);
+  }catch(e){ btn.disabled=false; btn.textContent=old; _ebayBusy=false; showToast("Keine Verbindung zum Server"); }
+}
+
+async function ebayDisconnect(){
+  if(!window.confirm("eBay-Verbindung trennen? Bereits importierte Verkäufe bleiben erhalten.")) return;
+  try{ await ebayApi("disconnect", { method:"POST" }); }catch(e){}
+  _ebayConnected=false; ebaySetRow("ready"); showToast("eBay getrennt");
+}
+
+function ebayBtnClick(){ if(_ebayBusy) return; if(_ebayConnected) ebaySync(); else ebayConnect(); }
+
+/* EK/Kategorie aus dem Bestand matchen: erst EAN==SKU, dann exakter Name. */
+function ebayMatchInv(s){
+  const sku=(s.sku||"").trim(); const title=(s.title||"").trim().toLowerCase();
+  if(sku){ const m=inventory.find(it=>(it.ean||"").trim()===sku); if(m) return m; }
+  if(title){ const m=inventory.find(it=>(it.name||"").trim().toLowerCase()===title); if(m) return m; }
+  return null;
+}
+function ebayRound2(n){ return Math.round((num(n)+Number.EPSILON)*100)/100; }
+/* eBay-Verkäufe → Flip-Vorschau: Gebühren schätzen, EK matchen, Duplikate raus. */
+function ebayMapSales(sales){
+  const have=new Set(flips.filter(f=>f.ebayLineItemId).map(f=>f.ebayLineItemId));
+  const items=[]; let skipped=0;
+  sales.forEach(s=>{
+    if(s.ebayLineItemId && have.has(s.ebayLineItemId)){ skipped++; return; }
+    const qty=Math.max(1, parseInt(s.qty)||1);
+    const gross=num(s.unitPrice)*qty + num(s.buyerShipping||0);   // inkl. vom Käufer gezahltem Versand
+    const match=ebayMatchInv(s);
+    const feePct=(match && num(match.catPct)>0) ? num(match.catPct) : EBAY_EST_FEE_PCT;
+    const netTotal=Math.max(0, gross - gross*feePct/100);
+    items.push({ name:s.title||"eBay-Verkauf", ean:(s.sku||"").trim(), qty,
+      payout:ebayRound2(netTotal/qty), ek:match?num(match.ek):0, ship:0, platform:"ebay",
+      date:s.date?String(s.date).slice(0,10):null, canceled:!!s.canceled, matched:!!match,
+      ebayOrderId:s.ebayOrderId||"", ebayLineItemId:s.ebayLineItemId||"", feePct });
+  });
+  return { items, skipped };
+}
+
+function ebayOpenImportModal(sales){
+  const { items, skipped } = ebayMapSales(sales);
+  if(!items.length){ showToast(skipped ? ("Alle "+skipped+" Verkäufe bereits importiert") : "Keine neuen Verkäufe"); return; }
+  const matchedCnt=items.filter(x=>x.matched).length;
+  const prev=items.slice(0,6).map(x=>{ const p=(x.payout-x.ek-x.ship)*x.qty, pp=p>=0;
+    return `<div style="display:flex;align-items:center;gap:10px;padding:7px 2px;border-top:1px solid var(--line)">
+      <span style="flex:1;min-width:0" class="truncate text-[13px]">${escapeHtml(x.name)}${x.canceled?' <span class="c-danger">· Storno</span>':''}</span>
+      <span class="c-sub text-[11.5px]">${x.qty}×</span>
+      <span class="mono text-[12.5px]">${eur(x.payout*x.qty)}</span>
+      <span class="mono text-[12.5px]" style="font-weight:700;color:${pp?'var(--accent)':'var(--danger)'}">${pp?'+':''}${eur(p)}</span></div>`; }).join("");
+  const more=items.length>6 ? `<p class="c-sub text-[11px] mt-1 px-1">… und ${items.length-6} weitere</p>` : "";
+  $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal" style="max-width:560px;max-height:90vh;overflow:auto">
+    <div class="flex items-start justify-between gap-3 mb-1"><div><p class="font-bold text-[18px]">eBay-Verkäufe importieren</p>
+      <p class="c-sub text-[12.5px] mt-0.5">${items.length} neue Verkäufe${skipped?` · ${skipped} bereits importiert`:''}. Gebühren <b>geschätzt (${EBAY_EST_FEE_PCT} %)</b> — pro Verkauf später anpassbar.</p></div>
+      <button id="eb-x" class="iconbtn" title="Schließen" aria-label="Schließen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <p class="label mb-1 mt-3">Vorschau</p>
+    <div style="background:var(--cell-2);border:1px solid var(--line);border-radius:12px;padding:2px 12px 8px">${prev}</div>${more}
+    <p class="c-sub text-[11px] leading-relaxed mt-2.5">EK aus Bestand übernommen bei <b>${matchedCnt}/${items.length}</b> (gleiche EAN). Dein eigener Versand ist 0 € vorbelegt — bei Bedarf nachtragen. „Auszahlung" = Verkaufspreis minus geschätzte eBay-Gebühr.</p>
+    <div class="grid grid-cols-2 gap-3 mt-4"><button id="eb-cancel" class="btn-ghost">Abbrechen</button><button id="eb-do" class="btn-accent">${items.length} importieren</button></div>
+  </div></div>`;
+  const close=()=>{ $("#modal-root").innerHTML=""; };
+  $("#eb-x").addEventListener("click",close); $("#eb-cancel").addEventListener("click",close);
+  $("#eb-do").addEventListener("click", async ()=>{
+    const base=Date.now();
+    const newFlips=items.map((x,i)=>({ id:"f"+base+"_"+i, name:x.name, ean:x.ean||"", qty:x.qty,
+      ek:x.ek, payout:x.payout, ship:x.ship,
+      date:x.date?new Date(x.date+"T12:00:00").toISOString():new Date().toISOString(),
+      img:null, platform:x.platform, imported:true, src:"ebay",
+      ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled }));
+    flips = newFlips.concat(flips);
+    try{ await DB.saveFlips(flips); }catch(e){}
+    close(); showToast(`✓ ${newFlips.length} eBay-Verkäufe importiert`);
+    if(typeof renderTrackerList==="function") renderTrackerList();
+    if(typeof renderDashboard==="function") renderDashboard();
+    if(typeof renderReport==="function") renderReport();
+  });
+}
+
+/* Beim App-Start: Button verdrahten, Rückkehr von der eBay-Zustimmung behandeln, Status laden. */
+async function ebayInit(){
+  const btn=$("#intg-ebay"); if(!btn) return;
+  if(!btn._ebayBound){ btn.addEventListener("click", ebayBtnClick); btn._ebayBound=true; }
+  try{
+    const sp=new URLSearchParams(location.search||""); const e=sp.get("ebay");
+    if(e){
+      if(e==="connected") showToast("✓ eBay erfolgreich verbunden");
+      else if(e==="denied") showToast("eBay-Verbindung abgebrochen");
+      else showToast("eBay-Verbindung fehlgeschlagen");
+      sp.delete("ebay"); const qs=sp.toString();
+      try{ history.replaceState(null,"",location.pathname+(qs?("?"+qs):"")+location.hash); }catch(_e){}
+      if(e==="connected"){ try{ if(typeof setTab==="function") setTab("profil"); if(typeof setSettingsCat==="function") setSettingsCat("geschaeft"); }catch(_e){} }
+    }
+  }catch(e){}
+  await ebayRefreshStatus();
+}
 
 function openImportModal(d){
   const arr = v => Array.isArray(v) ? v : [];

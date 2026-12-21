@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v161";   // v161 (App v5.26.13): To-Dos-Panel — eigene offene Aufgaben an einem Ort (Dashboard-Karte, customize-faehig), Hinzufuegen/Abhaken/Loeschen, synct ueber app_state-Key 'todos' (kollisionssichere IDs)
+const VERSION    = "flipdeck-v162";   // v162 (App v5.26.14): eBay-Anbindung Phase 1 — Verbinden (OAuth serverseitig) + Verkaeufe importieren (Fulfillment, Gebuehren geschaetzt, EK aus Bestand via EAN, Dedup ueber ebayLineItemId); Karte in Profil->Geschaeft
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
