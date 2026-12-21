@@ -1,0 +1,95 @@
+// Liest die eBay-Verkaeufe des Nutzers (Fulfillment-API getOrders) und gibt sie
+// NORMALISIERT zurueck. Die Zuordnung auf Flipdecks Verkaufs-Modell + die
+// Gebuehren-Schaetzung passieren im Client (dort liegt der Gebuehrenrechner).
+//
+// GET  (Authorization: Bearer <supabase-jwt>)  optional ?since=<ISO>&days=<n>
+//   -> { since, until, orders, count, sales:[ {ebayOrderId, ebayLineItemId, date,
+//        title, sku, qty, unitPrice, buyerShipping, currency, canceled} ] }
+
+const { bearer, userFromToken, loadTokens, refreshAccess, saveTokens, EBAY, jsonRes } = require("./_lib");
+
+function amt(x) { return x && x.value != null ? (parseFloat(x.value) || 0) : 0; }
+
+module.exports = async (req, res) => {
+  const user = await userFromToken(bearer(req));
+  if (!user) return jsonRes(res, 401, { error: "not_authenticated" });
+
+  const row = await loadTokens(user.id);
+  if (!row || !row.refresh_token) return jsonRes(res, 409, { error: "not_connected" });
+
+  let access;
+  try { access = (await refreshAccess(row.refresh_token)).access_token; }
+  catch (e) { return jsonRes(res, 502, { error: "refresh_failed", detail: String((e && e.message) || e) }); }
+  if (!access) return jsonRes(res, 502, { error: "no_access_token" });
+
+  // Zeitfenster bestimmen
+  let since, days = 0;
+  try {
+    const u = new URL(req.url, "https://x");
+    since = u.searchParams.get("since") || null;
+    days = parseInt(u.searchParams.get("days") || "0", 10) || 0;
+  } catch (e) {}
+  if (!since) {
+    if (days > 0) since = new Date(Date.now() - days * 86400000).toISOString();
+    else since = row.last_sync || new Date(Date.now() - 90 * 86400000).toISOString();
+  }
+  const until = new Date().toISOString();
+
+  // getOrders paginieren
+  const orders = [];
+  let offset = 0;
+  const limit = 200;
+  try {
+    for (let page = 0; page < 25; page++) {
+      const qs = new URLSearchParams({
+        filter: "creationdate:[" + since + ".." + until + "]",
+        limit: String(limit),
+        offset: String(offset),
+      });
+      const r = await fetch(EBAY.API + "/sell/fulfillment/v1/order?" + qs.toString(), {
+        headers: { Authorization: "Bearer " + access, "Content-Type": "application/json" },
+      });
+      if (!r.ok) {
+        const txt = (await r.text()).slice(0, 500);
+        return jsonRes(res, 502, { error: "ebay_api", status: r.status, detail: txt });
+      }
+      const d = await r.json();
+      const batch = d.orders || [];
+      batch.forEach((o) => orders.push(o));
+      const total = typeof d.total === "number" ? d.total : offset + batch.length;
+      offset += limit;
+      if (batch.length === 0 || offset >= total || orders.length >= 3000) break;
+    }
+  } catch (e) {
+    return jsonRes(res, 502, { error: "ebay_fetch", detail: String((e && e.message) || e) });
+  }
+
+  // normalisieren (Versand ist order-level -> nur auf die erste Position buchen)
+  const sales = [];
+  orders.forEach((o) => {
+    const date = o.creationDate || null;
+    const orderId = o.orderId;
+    const cs = o.cancelStatus && o.cancelStatus.cancelState;
+    const canceled = !!(cs && cs !== "NONE_REQUESTED");
+    const buyerShipping = o.pricingSummary ? amt(o.pricingSummary.deliveryCost) : 0;
+    const currency = (o.pricingSummary && o.pricingSummary.total && o.pricingSummary.total.currency) || "EUR";
+    (o.lineItems || []).forEach((li, idx) => {
+      sales.push({
+        ebayOrderId: orderId,
+        ebayLineItemId: li.lineItemId || (orderId + "-" + idx),
+        date: date,
+        title: li.title || "",
+        sku: li.sku || "",
+        qty: li.quantity || 1,
+        unitPrice: amt(li.lineItemCost),
+        buyerShipping: idx === 0 ? buyerShipping : 0,
+        currency: currency,
+        canceled: canceled,
+      });
+    });
+  });
+
+  try { await saveTokens(user.id, { last_sync: until }); } catch (e) {}
+
+  return jsonRes(res, 200, { since, until, orders: orders.length, count: sales.length, sales });
+};
