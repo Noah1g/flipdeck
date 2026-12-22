@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v166";   // v166 (App v5.26.18): eBay Auto-Sync — Einstellung (Automatisch / Vorschau beim Oeffnen / Nur per Knopf) synchron in Supabase (ebaycfg); pollt beim Oeffnen + alle 15 Min solange App offen; Signatur-Dedup verhindert Doppel. Echtzeit bei geschlossener App braucht Server-Cron (spaeter)
+const VERSION    = "flipdeck-v167";   // v167 (App v5.26.19): Kaufland-Client — Verbinden per Schluessel-Formular (Client+Secret), Status-Karte, Verkaeufe holen + Import (gleiche smarte Logik: EK aus Historie, Bild, Signatur-Dedup), Historie-Chooser, Auto-Sync-Einstellung (kauflandcfg). Zweiter Marktplatz neben eBay
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
