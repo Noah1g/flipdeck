@@ -4968,11 +4968,25 @@ async function ebayDisconnect(){
 
 function ebayBtnClick(){ if(_ebayBusy) return; if(_ebayConnected) ebaySync(); else ebayConnect(); }
 
-/* EK/Kategorie aus dem Bestand matchen: erst EAN==SKU, dann exakter Name. */
+/* Titel/Namen vergleichbar machen: klein, nur Buchstaben/Ziffern, Mehrfach-Leerzeichen
+   zusammen. Bewusst NUR Normalisierung, KEIN unscharfes Matching (ein falscher Treffer
+   würde den falschen Artikel abbuchen — schlimmer als gar kein Treffer). */
+function ebayNorm(s){ return String(s||"").toLowerCase().replace(/[^0-9a-zäöüß]+/g," ").trim().replace(/\s+/g," "); }
+/* Gelernte Alias-Zuordnung am Bestandsartikel speichern (eBay-Titel -> Artikel). */
+function ebayLinkAlias(it, title){
+  if(!it) return; const k=ebayNorm(title); if(!k) return;
+  if(!Array.isArray(it.aliases)) it.aliases=[];
+  if(!it.aliases.includes(k)){ it.aliases.push(k); it.touchedAt=new Date().toISOString(); }
+}
+/* Bestandsartikel zu einem eBay-Verkauf finden. Reihenfolge (alles exakt/sicher):
+   1) EAN == SKU, 2) SKU enthält die EAN (>=8 Stellen, z. B. "4006...-rot"),
+   3) exakter Name (normalisiert), 4) gelernte Alias-Zuordnung. */
 function ebayMatchInv(s){
-  const sku=(s.sku||"").trim(); const title=(s.title||"").trim().toLowerCase();
-  if(sku){ const m=inventory.find(it=>(it.ean||"").trim()===sku); if(m) return m; }
-  if(title){ const m=inventory.find(it=>(it.name||"").trim().toLowerCase()===title); if(m) return m; }
+  const sku=(s.sku||"").trim(); const tnorm=ebayNorm(s.title);
+  if(sku){ let m=inventory.find(it=>(it.ean||"").trim()===sku); if(m) return m;
+    m=inventory.find(it=>{ const e=(it.ean||"").trim(); return e.length>=8 && sku.indexOf(e)>=0; }); if(m) return m; }
+  if(tnorm){ let m=inventory.find(it=>ebayNorm(it.name)===tnorm); if(m) return m;
+    m=inventory.find(it=>Array.isArray(it.aliases) && it.aliases.includes(tnorm)); if(m) return m; }
   return null;
 }
 /* Jüngster vorhandener Verkauf gleichen Namens mit EK/Bild — als Quelle, wenn der Bestand nichts hergibt. */
@@ -5081,17 +5095,27 @@ function ebayOpenImportModal(sales){
   const thumb=x=> x.img
     ? `<img src="${escapeHtml(x.img)}" style="width:30px;height:30px;border-radius:7px;object-fit:cover;flex:0 0 auto;background:#fff" loading="lazy" referrerpolicy="no-referrer">`
     : `<span style="width:30px;height:30px;border-radius:7px;flex:0 0 auto;background:var(--cell-2);display:inline-flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>`;
-  const rowHTML=x=>{ const p=(x.payout-x.ek-x.ship)*x.qty, pp=p>=0;
-    return `<div style="display:flex;align-items:center;gap:9px;padding:7px 2px;border-top:1px solid var(--line)">${thumb(x)}
-      <span style="flex:1;min-width:0" class="truncate text-[13px]">${escapeHtml(x.name)}${x.canceled?' <span class="c-danger">· Storno</span>':''}${x.ek>0?'':' <span class="c-sub" style="font-size:10.5px">· EK fehlt</span>'}</span>
+  const invOptions=selId=>'<option value="">— Bestandsartikel zuordnen —</option>'+inventory.slice().sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""))).map(it=>`<option value="${attrEsc(it.id)}"${it.id===selId?" selected":""}>${escapeHtml(it.name)} · ${it.qty||0}×</option>`).join("");
+  const stockBadge=x=> x.canceled ? '<span class="c-sub" style="font-size:10.5px;opacity:.75">Storno · kein Abzug</span>'
+    : x.invId ? `<span style="font-size:10.5px;color:var(--accent);font-weight:600">● Bestand −${x.qty}</span>`
+    : '<span class="c-sub" style="font-size:10.5px;opacity:.75">○ nicht im Bestand</span>';
+  const rowHTML=(x,idx)=>{ const p=(x.payout-x.ek-x.ship)*x.qty, pp=p>=0;
+    const link=(!x.canceled && inventory.length)
+      ? `<div style="padding:0 2px 7px 39px"><select class="eb-link" data-idx="${idx}" style="width:100%;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--cell);color:inherit;font-size:11.5px;padding:0 8px;cursor:pointer">${invOptions(x.invId||"")}</select></div>`
+      : '';
+    return `<div style="display:flex;align-items:center;gap:9px;padding:7px 2px 2px;border-top:1px solid var(--line)">${thumb(x)}
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+        <span class="truncate text-[13px]">${escapeHtml(x.name)}${x.canceled?' <span class="c-danger">· Storno</span>':''}${x.ek>0?'':' <span class="c-sub" style="font-size:10.5px">· EK fehlt</span>'}</span>
+        <span id="eb-badge-${idx}">${stockBadge(x)}</span></span>
       <span class="c-sub text-[11.5px]">${x.qty}×</span>
       <span class="mono text-[12.5px]">${eur(x.payout*x.qty)}</span>
-      <span class="mono text-[12.5px]" style="font-weight:700;color:${pp?'var(--accent)':'var(--danger)'}">${pp?'+':''}${eur(p)}</span></div>`; };
+      <span class="mono text-[12.5px]" style="font-weight:700;color:${pp?'var(--accent)':'var(--danger)'}">${pp?'+':''}${eur(p)}</span></div>${link}`; };
   const render=()=>{
     const list = includeDups ? fresh.concat(dups) : fresh;
     const matched=list.filter(x=>x.matchedEk).length;
-    const prev=list.slice(0,7).map(rowHTML).join("") || '<p class="c-sub text-[12px] py-3 px-1">Nichts ausgewählt.</p>';
-    const more=list.length>7 ? `<p class="c-sub text-[11px] mt-1 px-1">… und ${list.length-7} weitere</p>` : "";
+    const rows=list.map((x,i)=>rowHTML(x,i)).join("");
+    const prev = list.length ? `<div style="max-height:44vh;overflow:auto;margin:0 -4px;padding:0 4px">${rows}</div>` : '<p class="c-sub text-[12px] py-3 px-1">Nichts ausgewählt.</p>';
+    const more="";
     const dupNote = dups.length ? `<label style="display:flex;align-items:flex-start;gap:9px;margin-top:12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--cell-2) 40%,transparent);border:1px solid var(--line);cursor:pointer">
         <input type="checkbox" id="eb-dups" ${includeDups?"checked":""} style="margin-top:2px">
         <span class="text-[12px] leading-relaxed c-sub"><b>${dups.length} mögliche Dublette${dups.length===1?"":"n"}</b> übersprungen — gleicher Artikel + Tag wie ein bereits von Hand erfasster Verkauf. Anhaken, falls es doch echte zusätzliche Verkäufe sind.</span></label>` : "";
@@ -5102,12 +5126,18 @@ function ebayOpenImportModal(sales){
       <p class="label mb-1 mt-3">Vorschau</p>
       <div style="background:var(--cell-2);border:1px solid var(--line);border-radius:12px;padding:2px 12px 8px">${prev}</div>${more}
       ${dupNote}
-      <p class="c-sub text-[11px] leading-relaxed mt-2.5">EK aus Bestand/Historie übernommen bei <b>${matched}/${list.length}</b>. Produktbild vom Inserat, wo verfügbar. Versand 0 € vorbelegt. „Auszahlung" = Verkaufspreis minus geschätzte Gebühr.</p>
+      <p class="c-sub text-[11px] leading-relaxed mt-2.5">EK aus Bestand/Historie übernommen bei <b>${matched}/${list.length}</b>. <span id="eb-stocksum" style="color:var(--accent)">${list.filter(x=>x.invId&&!x.canceled).length} von ${list.filter(x=>!x.canceled).length} werden vom Bestand abgezogen</span> — nicht erkannte oben zuordnen (wird beim nächsten Mal automatisch erkannt). „Auszahlung" = Preis minus geschätzte Gebühr.</p>
       <div class="grid grid-cols-2 gap-3 mt-4"><button id="eb-cancel" class="btn-ghost">Abbrechen</button><button id="eb-do" class="btn-accent"${list.length?"":" disabled"}>${list.length} importieren</button></div>
     </div></div>`;
     const close=()=>{ $("#modal-root").innerHTML=""; };
     $("#eb-x").addEventListener("click",close); $("#eb-cancel").addEventListener("click",close);
     const dchk=$("#eb-dups"); if(dchk) dchk.addEventListener("change",()=>{ includeDups=dchk.checked; render(); });
+    $$(".eb-link").forEach(selEl=>selEl.addEventListener("change",()=>{
+      const i=parseInt(selEl.getAttribute("data-idx"))||0; const x=list[i]; if(!x) return;
+      x.invId=selEl.value||""; x.linkedManually=!!selEl.value;
+      const b=document.getElementById("eb-badge-"+i); if(b) b.innerHTML=stockBadge(x);
+      const ss=document.getElementById("eb-stocksum"); if(ss) ss.textContent=`${list.filter(y=>y.invId&&!y.canceled).length} von ${list.filter(y=>!y.canceled).length} werden vom Bestand abgezogen`;
+    }));
     $("#eb-do").addEventListener("click", async ()=>{
       const sel = includeDups ? fresh.concat(dups) : fresh;
       if(!sel.length){ showToast("Nichts zu importieren"); return; }
@@ -5119,7 +5149,11 @@ function ebayOpenImportModal(sales){
         ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled,
         invId:x.invId||"", shipTo:x.shipTo||null }));
       flips = newFlips.concat(flips);
+      // Manuell zugeordnete eBay-Titel als Alias am Bestandsartikel lernen (vor dem Abbuchen)
+      let aliasLearned=false;
+      sel.forEach(x=>{ if(x.linkedManually && x.invId){ const it=inventory.find(y=>y.id===x.invId); if(it){ ebayLinkAlias(it, x.name); aliasLearned=true; } } });
       const booked = ebayBookStock(newFlips);   // Bestand der zugeordneten Artikel abbuchen
+      if(aliasLearned){ try{ DB.saveInventory(inventory); }catch(e){} }
       try{ await DB.saveFlips(flips); }catch(e){}
       close(); showToast(`✓ ${newFlips.length} eBay-Verkäufe importiert`);
       if(typeof renderTrackerList==="function") renderTrackerList();
@@ -5167,7 +5201,8 @@ async function ebayAutoImport(sales){
   if(typeof renderDashboard==="function") renderDashboard();
   if(booked && typeof renderInventory==="function") renderInventory();
   if(typeof renderReport==="function") renderReport();
-  return newFlips.length;
+  const unlinked = newFlips.filter(f=>!f.invId && !f.returned).length;   // ohne Bestandsabzug (kein Match)
+  return { imported:newFlips.length, unlinked };
 }
 async function ebayAutoRun(){
   if(_ebayBusy || !_ebayConnected) return;
@@ -5179,7 +5214,7 @@ async function ebayAutoRun(){
   ebayRefreshStatus();
   ebayReconcileCancellations(sales);   // nachträgliche Stornos vorhandener Verkäufe übernehmen
   if(!sales.length) return;
-  if((_ebayCfg.mode||"review")==="auto"){ const n=await ebayAutoImport(sales); if(n>0) showToast("✓ "+n+" neue eBay-Verkäufe automatisch importiert"); }
+  if((_ebayCfg.mode||"review")==="auto"){ const res=await ebayAutoImport(sales); if(res.imported>0) showToast("✓ "+res.imported+" neue eBay-Verkäufe automatisch importiert"+(res.unlinked>0?" · ⚠ "+res.unlinked+" ohne Bestandsabzug (kein passender Artikel)":"")); }
   else ebayOpenImportModal(sales);
 }
 function ebayScheduleAuto(){
