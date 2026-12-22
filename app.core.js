@@ -5125,7 +5125,10 @@ let _kaufAutoTimer = null;
 
 async function kauflandApi(path, opts){
   const jwt = await ebayJWT(); if(!jwt) throw new Error("not_authenticated");
-  const res = await fetch("/api/kaufland/"+path, Object.assign({ headers:{ Authorization:"Bearer "+jwt } }, opts||{}));
+  // Eine gebuendelte Function: Dispatch ueber ?action=  (z. B. "sync?days=30" -> ?action=sync&days=30)
+  const parts = String(path).split("?");
+  const url = "/api/kaufland?action="+encodeURIComponent(parts[0]) + (parts[1] ? ("&"+parts[1]) : "");
+  const res = await fetch(url, Object.assign({ headers:{ Authorization:"Bearer "+jwt } }, opts||{}));
   let body={}; try{ body=await res.json(); }catch(e){}
   return { ok:res.ok, status:res.status, body };
 }
