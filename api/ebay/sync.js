@@ -4,11 +4,34 @@
 //
 // GET  (Authorization: Bearer <supabase-jwt>)  optional ?since=<ISO>&days=<n>
 //   -> { since, until, orders, count, sales:[ {ebayOrderId, ebayLineItemId, date,
-//        title, sku, qty, unitPrice, buyerShipping, currency, canceled} ] }
+//        title, sku, qty, unitPrice, buyerShipping, currency, canceled,
+//        shipTo:{name,street,zip,city,state,country,email,phone}|null} ] }
 
 const { bearer, userFromToken, loadTokens, refreshAccess, saveTokens, EBAY, jsonRes } = require("./_lib");
 
 function amt(x) { return x && x.value != null ? (parseFloat(x.value) || 0) : 0; }
+
+// Liefer-Adresse des Kaeufers aus der Order ziehen (order-level, fuer DHL-Labels).
+// eBay getOrders: fulfillmentStartInstructions[0].shippingStep.shipTo
+function shipAddr(o) {
+  const fsi = Array.isArray(o.fulfillmentStartInstructions) ? o.fulfillmentStartInstructions[0] : null;
+  const st = fsi && fsi.shippingStep && fsi.shippingStep.shipTo;
+  if (!st) return null;
+  const a = st.contactAddress || {};
+  const street = [a.addressLine1, a.addressLine2].filter(Boolean).join(" ").trim();
+  const out = {
+    name: st.fullName || "",
+    street: street,
+    zip: a.postalCode || "",
+    city: a.city || "",
+    state: a.stateOrProvince || "",
+    country: a.countryCode || "DE",
+    email: st.email || "",
+    phone: (st.primaryPhone && st.primaryPhone.phoneNumber) || "",
+  };
+  if (!out.name && !out.street && !out.zip && !out.city) return null;
+  return out;
+}
 
 module.exports = async (req, res) => {
   const user = await userFromToken(bearer(req));
@@ -73,6 +96,7 @@ module.exports = async (req, res) => {
     const canceled = !!(cs && cs !== "NONE_REQUESTED");
     const buyerShipping = o.pricingSummary ? amt(o.pricingSummary.deliveryCost) : 0;
     const currency = (o.pricingSummary && o.pricingSummary.total && o.pricingSummary.total.currency) || "EUR";
+    const shipTo = shipAddr(o); // order-level: an JEDE Position haengen (Adresse wird nicht summiert)
     (o.lineItems || []).forEach((li, idx) => {
       sales.push({
         ebayOrderId: orderId,
@@ -86,6 +110,7 @@ module.exports = async (req, res) => {
         buyerShipping: idx === 0 ? buyerShipping : 0,
         currency: currency,
         canceled: canceled,
+        shipTo: shipTo,
       });
     });
   });

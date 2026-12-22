@@ -4958,7 +4958,8 @@ function ebayMapSales(sales){
       payout:ebayRound2(netTotal/qty), ek, ship:0, platform:"ebay", img,
       date:s.date?String(s.date).slice(0,10):null, canceled:!!s.canceled,
       matchedEk:!!(inv||prev), likelyDup,
-      ebayOrderId:s.ebayOrderId||"", ebayLineItemId:s.ebayLineItemId||"", feePct });
+      ebayOrderId:s.ebayOrderId||"", ebayLineItemId:s.ebayLineItemId||"", feePct,
+      shipTo:s.shipTo||null });
   });
   return { items, fresh:items.filter(x=>!x.likelyDup), dups:items.filter(x=>x.likelyDup), skippedImported };
 }
@@ -5005,7 +5006,8 @@ function ebayOpenImportModal(sales){
         ek:x.ek, payout:x.payout, ship:x.ship,
         date:x.date?new Date(x.date+"T12:00:00").toISOString():new Date().toISOString(),
         img:x.img||null, platform:x.platform, imported:true, src:"ebay",
-        ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled }));
+        ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled,
+        shipTo:x.shipTo||null }));
       flips = newFlips.concat(flips);
       try{ await DB.saveFlips(flips); }catch(e){}
       close(); showToast(`✓ ${newFlips.length} eBay-Verkäufe importiert`);
@@ -5044,7 +5046,8 @@ async function ebayAutoImport(sales){
     ek:x.ek, payout:x.payout, ship:x.ship,
     date:x.date?new Date(x.date+"T12:00:00").toISOString():new Date().toISOString(),
     img:x.img||null, platform:x.platform, imported:true, src:"ebay",
-    ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled }));
+    ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled,
+    shipTo:x.shipTo||null }));
   flips = newFlips.concat(flips);
   try{ await DB.saveFlips(flips); }catch(e){}
   if(typeof renderTrackerList==="function") renderTrackerList();
@@ -5599,7 +5602,7 @@ function dhlLabelModal(flip){
   const refPrefill = flip ? String(flip.ebayOrderId||flip.kauflandOrderId||"").trim() : "";
   $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal" style="max-width:480px;max-height:92vh;overflow:auto">
     <div class="flex items-start justify-between gap-3 mb-1"><div><p class="font-bold text-[18px]">DHL-Versandlabel</p>
-      <p class="c-sub text-[12.5px] mt-0.5">${flip?("Für: "+escapeHtml(flip.name)):"Empfängeradresse eingeben"} · Produkt DHL Paket (national).${sandbox?' <b style="color:#f5a524">Testmodus – kein echtes Label.</b>':''}</p></div>
+      <p class="c-sub text-[12.5px] mt-0.5">${flip?("Für: "+escapeHtml(flip.name)):"Empfängeradresse eingeben"} · Produkt DHL Paket (national).${(flip&&flip.shipTo)?' <span style="color:var(--accent)">· Adresse aus Bestellung übernommen</span>':''}${sandbox?' <b style="color:#f5a524">Testmodus – kein echtes Label.</b>':''}</p></div>
       <button id="dl-x" class="iconbtn" title="Schließen" aria-label="Schließen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
     <p class="label mb-1 mt-3">Empfänger-Name</p>
     <input id="dl-name" type="text" autocomplete="off" style="${ic}">
@@ -5621,7 +5624,15 @@ function dhlLabelModal(flip){
   </div></div>`;
   const close=()=>{ $("#modal-root").innerHTML=""; };
   $("#dl-x").addEventListener("click",close);
-  if(flip && flip.name && !$("#dl-name").value){ /* Empfängername NICHT = Artikelname; leer lassen */ }
+  // Empfänger aus der Bestellung vorausfüllen (eBay-Lieferadresse), falls vorhanden.
+  const _st = flip && flip.shipTo && typeof flip.shipTo==="object" ? flip.shipTo : null;
+  if(_st){
+    if(_st.name)   $("#dl-name").value   = _st.name;
+    if(_st.street) $("#dl-street").value = _st.street;
+    if(_st.zip)    $("#dl-zip").value    = _st.zip;
+    if(_st.city)   $("#dl-city").value   = _st.city;
+    if(_st.email)  $("#dl-mail").value   = _st.email;
+  }
   const gather=()=>({
     recipient:{
       name1: $("#dl-name").value.trim(),
