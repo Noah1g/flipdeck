@@ -5016,9 +5016,12 @@ function ebayMapSales(sales){
   const manualBag=new Map();
   flips.forEach(f=>{ if(f.ebayLineItemId || f.src==="ebay") return; const k=(f.name||"").trim().toLowerCase()+"|"+ebayDayOf(f.date); if(k.length>1) manualBag.set(k,(manualBag.get(k)||0)+1); });
 
+  const dismissed=new Set(Array.isArray(_ebayCfg.dismissed)?_ebayCfg.dismissed:[]);   // vom Nutzer dauerhaft ausgeblendete Dubletten
   const items=[]; let skippedImported=0;
   sales.forEach(s=>{
     const sig=ebaySig(s.ebayOrderId, s.title, s.date);
+    const dk2 = s.ebayLineItemId || sig;
+    if(dk2 && dismissed.has(dk2)){ skippedImported++; return; }
     if(s.ebayLineItemId && have.has(s.ebayLineItemId)){ skippedImported++; return; }
     if(sig && haveSig.has(sig)){ skippedImported++; return; }
     if(s.ebayLineItemId) have.add(s.ebayLineItemId);   // exakte LineItem-Doppel im selben Lauf abfangen
@@ -5088,6 +5091,16 @@ function ebayReconcileCancellations(sales){
   return n;
 }
 
+/* Dubletten dauerhaft ausblenden: speichert ihre LineItem-ID (sonst Signatur) in
+   _ebayCfg.dismissed (dbSave, geräteübergreifend). ebayMapSales überspringt sie danach. */
+function ebayDismissDups(list){
+  if(!Array.isArray(_ebayCfg.dismissed)) _ebayCfg.dismissed=[];
+  let added=0;
+  (list||[]).forEach(x=>{ const k=x.ebayLineItemId || ebaySig(x.ebayOrderId, x.name, x.date); if(k && !_ebayCfg.dismissed.includes(k)){ _ebayCfg.dismissed.push(k); added++; } });
+  if(added) ebaySaveCfg();
+  return added;
+}
+
 function ebayOpenImportModal(sales){
   const { items, fresh, dups, skippedImported } = ebayMapSales(sales);
   if(!items.length){ showToast(skippedImported ? ("Alle "+skippedImported+" Verkäufe bereits importiert") : "Keine neuen Verkäufe"); return; }
@@ -5118,7 +5131,8 @@ function ebayOpenImportModal(sales){
     const more="";
     const dupNote = dups.length ? `<label style="display:flex;align-items:flex-start;gap:9px;margin-top:12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--cell-2) 40%,transparent);border:1px solid var(--line);cursor:pointer">
         <input type="checkbox" id="eb-dups" ${includeDups?"checked":""} style="margin-top:2px">
-        <span class="text-[12px] leading-relaxed c-sub"><b>${dups.length} mögliche Dublette${dups.length===1?"":"n"}</b> übersprungen — gleicher Artikel + Tag wie ein bereits von Hand erfasster Verkauf. Anhaken, falls es doch echte zusätzliche Verkäufe sind.</span></label>` : "";
+        <span class="text-[12px] leading-relaxed c-sub"><b>${dups.length} mögliche Dublette${dups.length===1?"":"n"}</b> übersprungen — gleicher Artikel + Tag wie ein bereits von Hand erfasster Verkauf. Anhaken, falls es doch echte zusätzliche Verkäufe sind.</span></label>
+      <button id="eb-dismiss" type="button" class="btn-ghost" style="width:100%;margin-top:8px;font-size:12px">Sind keine — ${dups.length} nicht mehr anzeigen</button>` : "";
     $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal" style="max-width:580px;max-height:90vh;overflow:auto">
       <div class="flex items-start justify-between gap-3 mb-1"><div><p class="font-bold text-[18px]">eBay-Verkäufe importieren</p>
         <p class="c-sub text-[12.5px] mt-0.5">${fresh.length} neue Verkäufe${skippedImported?` · ${skippedImported} bereits importiert`:''}. Gebühren <b>geschätzt (${EBAY_EST_FEE_PCT} %)</b> — pro Verkauf anpassbar.</p></div>
@@ -5138,6 +5152,11 @@ function ebayOpenImportModal(sales){
       const b=document.getElementById("eb-badge-"+i); if(b) b.innerHTML=stockBadge(x);
       const ss=document.getElementById("eb-stocksum"); if(ss) ss.textContent=`${list.filter(y=>y.invId&&!y.canceled).length} von ${list.filter(y=>!y.canceled).length} werden vom Bestand abgezogen`;
     }));
+    const dbtn=$("#eb-dismiss"); if(dbtn) dbtn.addEventListener("click",()=>{
+      const nd=ebayDismissDups(dups); dups.splice(0); includeDups=false;
+      if(fresh.length){ render(); showToast("✓ "+nd+" Dublette"+(nd===1?"":"n")+" ausgeblendet"); }
+      else { close(); showToast("✓ "+nd+" Dublette"+(nd===1?"":"n")+" dauerhaft ausgeblendet"); }
+    });
     $("#eb-do").addEventListener("click", async ()=>{
       const sel = includeDups ? fresh.concat(dups) : fresh;
       if(!sel.length){ showToast("Nichts zu importieren"); return; }
@@ -5215,7 +5234,7 @@ async function ebayAutoRun(){
   ebayReconcileCancellations(sales);   // nachträgliche Stornos vorhandener Verkäufe übernehmen
   if(!sales.length) return;
   if((_ebayCfg.mode||"review")==="auto"){ const res=await ebayAutoImport(sales); if(res.imported>0) showToast("✓ "+res.imported+" neue eBay-Verkäufe automatisch importiert"+(res.unlinked>0?" · ⚠ "+res.unlinked+" ohne Bestandsabzug (kein passender Artikel)":"")); }
-  else ebayOpenImportModal(sales);
+  else if(ebayMapSales(sales).fresh.length) ebayOpenImportModal(sales);   // Vorschau nur öffnen, wenn es WIRKLICH Neues gibt (nicht bei reinen Dubletten/Bereits-importiert)
 }
 function ebayScheduleAuto(){
   if(_ebayAutoTimer){ clearInterval(_ebayAutoTimer); _ebayAutoTimer=null; }
