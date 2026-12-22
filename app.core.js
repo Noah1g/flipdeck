@@ -1809,6 +1809,7 @@ function openFlipDetail(id){ const f=flips.find(x=>x.id===id); if(!f) return;
       ${ f.returned ? "" : `<button id="fd-partial" class="btn-ghost" style="display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;grid-column:1 / -1;${num(f.refund)>0?'color:#f5a524':''}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>${num(f.refund)>0?`Teilerstattung ${eur(num(f.refund))} ändern`:'Teilerstattung'}</button>` }
     </div>
     ${ (_dhlConnected && !f.returned) ? `<button id="fd-dhl" class="btn-ghost" style="display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;width:100%;margin-bottom:8px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg>DHL-Label erstellen</button>` : "" }
+    ${ (f.src==="ebay" && f.ebayOrderId && f.tracking && !f.returned) ? (f.ebayShipReported ? `<p class="c-sub text-[11.5px] text-center mb-2" style="color:var(--accent)">✓ Sendung an eBay gemeldet</p>` : `<button id="fd-ebayship" class="btn-ghost" style="display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;width:100%;margin-bottom:8px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Tracking an eBay melden</button>`) : "" }
     <p class="c-sub text-[11px] leading-relaxed mb-3">„In Bestand"/„Neuer Verkauf" übernehmen Bild, Name, EAN, EK &amp; Versand. Kategorie, Menge, Preis &amp; Datum bitte prüfen.</p>
     <button id="fd-close" class="btn-ghost w-full">Schließen</button>
   </div></div>`;
@@ -1820,6 +1821,11 @@ function openFlipDetail(id){ const f=flips.find(x=>x.id===id); if(!f) return;
   if($("#fd-return")) $("#fd-return").addEventListener("click",()=>{ if(f.returned){ undoCustomerReturn(f.id); } else { $("#modal-root").innerHTML=""; openCustomerReturn(f.id); } });
   if($("#fd-partial")) $("#fd-partial").addEventListener("click",()=>{ $("#modal-root").innerHTML=""; openPartialRefund(f.id); });
   if($("#fd-dhl")) $("#fd-dhl").addEventListener("click",()=>{ dhlLabelModal(f); });
+  if($("#fd-ebayship")) $("#fd-ebayship").addEventListener("click", async ()=>{
+    const b=$("#fd-ebayship"); b.disabled=true; b.textContent="Melde …";
+    const ok=await ebayReportTracking(f,{});
+    if(ok){ openFlipDetail(f.id); } else { b.disabled=false; b.textContent="Tracking an eBay melden"; }
+  });
 }
 /* ===== Teilerstattung: Verkauf bleibt gültig, Umsatz & Gewinn sinken um den erstatteten Betrag ===== */
 function openPartialRefund(id){ const f=flips.find(x=>x.id===id); if(!f) return; const cur=num(f.refund||0);
@@ -4788,6 +4794,37 @@ async function ebayApi(path, opts){
 }
 function ebayFmtDate(iso){ try{ return new Date(iso).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
 
+/* Sendung an eBay zurückmelden (createShippingFulfillment): Bestellung wird „versandt"
+   + Sendungsnummer hinterlegt → schützt vor „Tracking zu spät"-Verstößen. Braucht
+   flip.ebayOrderId + flip.tracking (+carrier). opts.silent = kein Erfolgs-Toast.
+   Liefert true bei Erfolg (auch wenn eBay die Sendung schon kannte). */
+async function ebayReportTracking(flip, opts){
+  opts = opts||{};
+  if(!flip || flip.src!=="ebay" || !flip.ebayOrderId || !flip.tracking) return false;
+  if(flip.ebayShipReported) return true;
+  let r;
+  try{
+    r = await ebayApi("fulfill", { method:"POST", body: JSON.stringify({
+      orderId: flip.ebayOrderId, trackingNumber: flip.tracking,
+      carrier: flip.carrier||"dhl", lineItemId: flip.ebayLineItemId||"", qty: flip.qty||1 }) });
+  }catch(e){ if(!opts.silent) showToast(e&&e.message==="not_authenticated"?"Bitte zuerst einloggen":"Keine Verbindung zum Server"); return false; }
+  if(r.ok && r.body && r.body.ok){
+    flip.ebayShipReported = true; flip.ebayShipReportedAt = new Date().toISOString();
+    try{ await DB.saveFlips(flips); }catch(e){}
+    if(typeof renderTrackerList==="function") renderTrackerList();
+    if(!opts.silent) showToast(r.body.already ? "✓ eBay kannte die Sendung bereits" : "✓ Bei eBay als versandt gemeldet");
+    return true;
+  }
+  const b = (r&&r.body)||{};
+  if(!opts.silent){
+    showToast(
+      b.error==="scope_missing" ? "eBay bitte einmal neu verbinden (neue Versand-Berechtigung nötig)"
+      : b.error==="not_connected" ? "eBay ist nicht verbunden"
+      : ("eBay-Meldung fehlgeschlagen"+(b.detail?(": "+String(b.detail).slice(0,70)):"")));
+  }
+  return false;
+}
+
 /* Karte in Profil→Geschäft je nach Status umschalten (Verbinden / Verbunden+Sync). */
 function ebaySetRow(state, info){
   const btn=$("#intg-ebay"); if(!btn) return;
@@ -5672,6 +5709,15 @@ function dhlLabelModal(flip){
         ${trk?`<p class="text-[12px] mt-1">${trk}</p>`:""}</div>`;
       $("#dl-do").textContent="Fertig"; $("#dl-do").onclick=close; $("#dl-check").style.display="none";
       showToast("✓ DHL-Label erstellt"+(sandbox?" (Sandbox)":""));
+      // eBay-Verkäufe automatisch als versandt melden (Tracking zurück) — kein Vergessen mehr.
+      if(flip && flip.src==="ebay" && flip.ebayOrderId && !flip.ebayShipReported){
+        const rb=$("#dl-result"); if(rb) rb.insertAdjacentHTML("beforeend", `<p id="dl-ebnote" class="c-sub text-[12px] mt-1">Melde Sendung an eBay …</p>`);
+        const okEb = await ebayReportTracking(flip, {silent:true});
+        const note=$("#dl-ebnote");
+        if(note) note.outerHTML = okEb
+          ? `<p class="text-[12px] mt-1" style="color:var(--accent)">✓ eBay-Bestellung automatisch als versandt gemeldet.</p>`
+          : `<p class="c-sub text-[12px] mt-1">⚠ eBay-Meldung übersprungen — dafür eBay einmal <b>neu verbinden</b> (neue Versand-Berechtigung).</p>`;
+      }
       return;
     }
     // Fehler

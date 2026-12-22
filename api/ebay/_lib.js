@@ -25,10 +25,12 @@ const EBAY = {
   TOKEN: "https://api.ebay.com/identity/v1/oauth2/token",
   API: "https://api.ebay.com",
 };
-// Phase 1: nur Verkaeufe lesen (Fulfillment). Finances-Scope folgt in Phase 1b.
+// sell.fulfillment (Schreib-Scope, enthaelt auch Lesen) -> Verkaeufe lesen UND
+// Sendungen zurueckmelden (createShippingFulfillment). Finances-Scope folgt in Phase 1b.
+// ACHTUNG: Scope-Wechsel -> bestehende Verbindungen muessen eBay NEU verbinden.
 const SCOPES = [
   "https://api.ebay.com/oauth/api_scope",
-  "https://api.ebay.com/oauth/api_scope/sell.fulfillment.readonly",
+  "https://api.ebay.com/oauth/api_scope/sell.fulfillment",
 ];
 
 function env(name) { const v = process.env[name]; return v && String(v).trim() ? String(v).trim() : null; }
