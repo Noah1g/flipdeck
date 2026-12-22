@@ -1128,8 +1128,8 @@ const GUIDES = [
         <li><b>Kein Vorsteuerabzug</b> — volle USt auf den Verkauf ohne Vorsteuer (~19 % weniger). Nur, wenn §25a nicht greift.</li>
       </ul>
       <p>Preise gibst du immer <b>brutto</b> ein — die USt rechnet Flipdeck heraus und weist sie beim Verkauf als „ans Finanzamt" aus. Bei <b>Kleinunternehmer/Privat</b> entfällt die ganze USt-Rechnerei.</p>` },
-    { t:"eBay Privat vs. gewerblich", ic:"🏷️", act:{tab:"profil",scat:"geschaeft"}, go:"Zu Marktplätzen", body:`
-      <p>Je nach Kontotyp stehen unterschiedliche eBay-Kanäle zur Wahl (unter Geschäft → Marktplätze):</p>
+    { t:"eBay Privat vs. gewerblich", ic:"🏷️", act:{tab:"profil",scat:"marktplaetze"}, go:"Zu Marktplätzen", body:`
+      <p>Je nach Kontotyp stehen unterschiedliche eBay-Kanäle zur Wahl (unter Marktplätze):</p>
       <ul>
         <li><b>eBay (gewerblich)</b> — Verkaufsprovision je Kategorie + Transaktionsgebühr.</li>
         <li><b>eBay · Privat</b> — innerdeutsch <b>gebührenfrei</b>, ins Ausland <b>5 %</b> auf (Artikel + Porto).</li>
@@ -1145,8 +1145,8 @@ const GUIDES = [
       <p>Im <b>Dashboard</b> siehst du die Kennzahlen mit Zeitraum-Filter — inkl. der Karte <b>„Pakete"</b> (versendete Pakete + Retourenquote in %). Per <b>„Anpassen"</b> wählst du, welche Karten erscheinen, und sortierst sie per Drag &amp; Drop.</p>` },
   ]},
   { cat:"Einrichtung &amp; Daten", items:[
-    { t:"Marktplätze wählen &amp; eigene anlegen", ic:"🛒", act:{tab:"profil",scat:"geschaeft"}, go:"Zu Marktplätzen", body:`
-      <p>Unter <b>Geschäft → Marktplätze</b> schaltest du ein, welche Marktplätze im Verkauf-Dialog erscheinen, und wählst deine <b>Standard-Verkaufsplattform</b>.</p>
+    { t:"Marktplätze wählen &amp; eigene anlegen", ic:"🛒", act:{tab:"profil",scat:"marktplaetze"}, go:"Zu Marktplätzen", body:`
+      <p>Unter <b>Marktplätze</b> schaltest du ein, welche Marktplätze im Verkauf-Dialog erscheinen, und wählst deine <b>Standard-Verkaufsplattform</b>.</p>
       <ul>
         <li>Fehlt einer? <b>„Eigenen Marktplatz anlegen"</b> — läuft ohne Gebühren-Automatik (Auszahlung selbst eintragen).</li>
         <li>Echte Gebühren-Struktur gewünscht? Per <b>Feedback</b> melden — wird ergänzt.</li>
