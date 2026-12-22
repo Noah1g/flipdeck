@@ -4769,6 +4769,11 @@ if($("#csv-import-input")) $("#csv-import-input").addEventListener("change",func
    ===================================================================== */
 const EBAY_EST_FEE_PCT = 12;
 let _ebayConnected = false, _ebayBusy = false;
+let _ebayCfg = { mode: "review" };   // mode: "auto" (direkt rein) | "review" (Vorschau) | "manual" (nur Knopf)
+let _ebayAutoTimer = null;
+
+async function ebayLoadCfg(){ try{ const c=await dbLoad("ebaycfg"); if(c && typeof c==="object" && c.mode) _ebayCfg=Object.assign({mode:"review"}, c); }catch(e){} }
+async function ebaySaveCfg(){ try{ await dbSave("ebaycfg", _ebayCfg); }catch(e){} }
 
 async function ebayJWT(){ try{ const { data:{ session } } = await sb.auth.getSession(); return session ? session.access_token : null; }catch(e){ return null; } }
 async function ebayApi(path, opts){
@@ -4807,6 +4812,7 @@ function ebaySetRow(state, info){
         clean.addEventListener("click", ebayCleanupImports); btn.parentNode.insertBefore(clean, dis); }
       clean.style.display="";
     } else if(clean){ clean.style.display="none"; }
+    ebayRenderAutoCfg(row);
   } else if(state==="ready"){
     btn.disabled=false; btn.textContent="Verbinden"; btn.classList.add("btn-ghost"); btn.classList.remove("btn-accent");
     if(statusEl){ statusEl.textContent="Bereit"; statusEl.className="intg-status next"; statusEl.style.color=""; }
@@ -4814,11 +4820,13 @@ function ebaySetRow(state, info){
     if(dis) dis.style.display="none";
     const h=row.querySelector(".intg-hist"); if(h) h.style.display="none";
     const c=row.querySelector(".intg-clean"); if(c) c.style.display="none";
+    const ac=row.parentNode&&row.parentNode.querySelector(".ebay-autocfg"); if(ac) ac.style.display="none";
   } else {
     btn.disabled=true; btn.textContent="Verbinden";
     if(dis) dis.style.display="none";
     const h=row.querySelector(".intg-hist"); if(h) h.style.display="none";
     const c=row.querySelector(".intg-clean"); if(c) c.style.display="none";
+    const ac=row.parentNode&&row.parentNode.querySelector(".ebay-autocfg"); if(ac) ac.style.display="none";
   }
 }
 
@@ -5019,6 +5027,69 @@ async function ebayCleanupImports(){
   ebayRefreshStatus();
 }
 
+/* ===== Auto-Sync: neue Verkäufe von allein holen =====
+   Es gibt keinen Push von eBay, daher pollt Flipdeck: beim Öffnen und währenddessen
+   ~alle 15 Min (nur solange die App offen ist). Dank Signatur-Dedup kann dabei
+   nichts doppelt landen. „Echtzeit auch bei geschlossener App" bräuchte einen
+   Server-Cron (späteres Ausbau-Thema). */
+async function ebayAutoImport(sales){
+  const { fresh } = ebayMapSales(sales);
+  if(!fresh.length) return 0;
+  const base=Date.now();
+  const newFlips=fresh.map((x,i)=>({ id:"f"+base+"_"+i, name:x.name, ean:x.ean||"", qty:x.qty,
+    ek:x.ek, payout:x.payout, ship:x.ship,
+    date:x.date?new Date(x.date+"T12:00:00").toISOString():new Date().toISOString(),
+    img:x.img||null, platform:x.platform, imported:true, src:"ebay",
+    ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled }));
+  flips = newFlips.concat(flips);
+  try{ await DB.saveFlips(flips); }catch(e){}
+  if(typeof renderTrackerList==="function") renderTrackerList();
+  if(typeof renderDashboard==="function") renderDashboard();
+  if(typeof renderReport==="function") renderReport();
+  return newFlips.length;
+}
+async function ebayAutoRun(){
+  if(_ebayBusy || !_ebayConnected) return;
+  if((_ebayCfg.mode||"review")==="manual") return;
+  if(typeof flips==="undefined" || !Array.isArray(flips)) return;
+  let r; try{ r=await ebayApi("sync"); }catch(e){ return; }
+  if(!r.ok){ if(r.status===409 || (r.body&&r.body.error==="not_connected")){ _ebayConnected=false; ebaySetRow("ready"); ebayScheduleAuto(); } return; }
+  const sales=(r.body && Array.isArray(r.body.sales)) ? r.body.sales : [];
+  ebayRefreshStatus();
+  if(!sales.length) return;
+  if((_ebayCfg.mode||"review")==="auto"){ const n=await ebayAutoImport(sales); if(n>0) showToast("✓ "+n+" neue eBay-Verkäufe automatisch importiert"); }
+  else ebayOpenImportModal(sales);
+}
+function ebayScheduleAuto(){
+  if(_ebayAutoTimer){ clearInterval(_ebayAutoTimer); _ebayAutoTimer=null; }
+  if(_ebayConnected && (_ebayCfg.mode||"review")!=="manual"){ _ebayAutoTimer=setInterval(()=>{ ebayAutoRun(); }, 15*60*1000); }
+}
+/* Einstellungs-Block unter der eBay-Zeile (nur sichtbar, wenn verbunden). */
+function ebayRenderAutoCfg(row){
+  if(!row || !row.parentNode) return;
+  let box=row.parentNode.querySelector(".ebay-autocfg");
+  if(!box){
+    box=document.createElement("div"); box.className="ebay-autocfg";
+    box.style.cssText="margin:-2px 2px 8px;padding:11px 14px;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--cell-2) 45%,transparent)";
+    row.parentNode.insertBefore(box, row.nextSibling);
+  }
+  const m=_ebayCfg.mode||"review";
+  const help = m==="auto" ? "Beim Öffnen und ~alle 15 Min (solange die App offen ist) werden neue Verkäufe automatisch übernommen — mit EK aus Bestand/Historie &amp; Bild. Mögliche Doppel werden übersprungen."
+    : m==="review" ? "Beim Öffnen wird geprüft; neue Verkäufe zeigt Flipdeck dir zuerst in der Vorschau zum Bestätigen."
+    : "Es wird nichts automatisch geholt — nur wenn du auf „Verkäufe holen“ tippst.";
+  box.innerHTML=`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span class="text-[12.5px] font-semibold" style="flex:0 0 auto">Neue Verkäufe</span>
+    <select id="ebay-mode" style="flex:1;min-width:150px;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--cell);color:inherit;font-size:13px;cursor:pointer">
+      <option value="auto"${m==="auto"?" selected":""}>Automatisch importieren</option>
+      <option value="review"${m==="review"?" selected":""}>Beim Öffnen prüfen (Vorschau)</option>
+      <option value="manual"${m==="manual"?" selected":""}>Nur per Knopf</option>
+    </select></div>
+    <p class="c-sub text-[11px] leading-relaxed" style="margin-top:7px">${help}</p>`;
+  const sel=box.querySelector("#ebay-mode");
+  sel.addEventListener("change", async ()=>{ _ebayCfg.mode=sel.value; await ebaySaveCfg(); ebayRenderAutoCfg(row); ebayScheduleAuto(); if((_ebayCfg.mode)!=="manual") ebayAutoRun(); });
+  box.style.display="";
+}
+
 /* Beim App-Start: Button verdrahten, Rückkehr von der eBay-Zustimmung behandeln, Status laden. */
 async function ebayInit(){
   const btn=$("#intg-ebay"); if(!btn) return;
@@ -5034,7 +5105,9 @@ async function ebayInit(){
       if(e==="connected"){ try{ if(typeof setTab==="function") setTab("profil"); if(typeof setSettingsCat==="function") setSettingsCat("geschaeft"); }catch(_e){} }
     }
   }catch(e){}
+  await ebayLoadCfg();
   await ebayRefreshStatus();
+  if(_ebayConnected && (_ebayCfg.mode||"review")!=="manual"){ ebayScheduleAuto(); ebayAutoRun(); }
 }
 
 function openImportModal(d){

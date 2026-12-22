@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v165";   // v165 (App v5.26.17): Historie-Chooser (90 Tage / 6 Monate / 1 Jahr / 2 Jahre) in eBay-Karte, Sync akzeptiert ?days= (eBay liefert bis ~2 Jahre); referrerpolicy=no-referrer an allen Produkt-<img> (Privacy/Konsistenz, leakt die App-URL nicht an Bild-CDNs). Hinweis: fehlende Bilder bei Alt-Importen = vor v5.26.15 importiert bzw. beendetes Listing ohne abrufbares Bild
+const VERSION    = "flipdeck-v166";   // v166 (App v5.26.18): eBay Auto-Sync — Einstellung (Automatisch / Vorschau beim Oeffnen / Nur per Knopf) synchron in Supabase (ebaycfg); pollt beim Oeffnen + alle 15 Min solange App offen; Signatur-Dedup verhindert Doppel. Echtzeit bei geschlossener App braucht Server-Cron (spaeter)
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;
