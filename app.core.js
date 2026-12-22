@@ -2216,7 +2216,34 @@ function openDealEdit(id){ const f=flips.find(x=>x.id===id); if(!f) return; edit
   setTab("tracker"); dealFormOpen=true; $("#dt-form").classList.remove("hidden"); $("#dt-toggle-ic").style.transform="rotate(45deg)"; $("#dt-toggle").querySelector("span").textContent=t("ui.close");
   flipFormPreview(); window.scrollTo({top:0,behavior:"smooth"}); }
 
-function deleteDeal(id){ flips=flips.filter(x=>x.id!==id); DB.saveFlips(flips); renderTrackerList(); renderDashboard(); showToast("Deal gelöscht"); }
+function deleteDeal(id){
+  const f=flips.find(x=>x.id===id); if(!f) return;
+  const q=f.qty||1;
+  const canRestock = !!(f.invId && !f.returned && inventory.find(x=>x.id===f.invId));
+  const finish=(restock)=>{
+    if(restock && f.invId){ const it=inventory.find(x=>x.id===f.invId); if(it){ it.qty=(it.qty||0)+q; it.touchedAt=new Date().toISOString(); try{ DB.saveInventory(inventory); }catch(e){} } }
+    flips=flips.filter(x=>x.id!==id); try{ DB.saveFlips(flips); }catch(e){}
+    $("#modal-root").innerHTML="";
+    renderTrackerList(); renderDashboard();
+    if(restock && typeof renderInventory==="function") renderInventory();
+    if(typeof renderReport==="function") renderReport();
+    showToast(restock ? `✓ Verkauf gelöscht – ${q}× zurück ins Lager` : "Verkauf gelöscht");
+  };
+  $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal" style="max-width:420px">
+    <p class="font-bold text-[16px] mb-1">Verkauf löschen?</p>
+    <p class="c-sub text-[12.5px] mb-4 leading-relaxed">„${escapeHtml(f.name)}"${q>1?` · ${q}×`:""} wird gelöscht.${canRestock?` Der Artikel wurde beim Verkauf aus dem Bestand abgebucht — sollen <b>${q}</b> zurück ins Lager?`:""}</p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${canRestock
+        ? `<button id="dd-restock" class="btn-accent">Löschen &amp; ${q}× zurück ins Lager</button><button id="dd-plain" class="btn-ghost">Nur löschen (Bestand unverändert)</button>`
+        : `<button id="dd-plain" class="btn-accent">Löschen</button>`}
+      <button id="dd-cancel" class="btn-ghost">Abbrechen</button>
+    </div>
+  </div></div>`;
+  $("#ov").addEventListener("click",e=>{ if(e.target.id==="ov") $("#modal-root").innerHTML=""; });
+  $("#dd-cancel").addEventListener("click",()=>$("#modal-root").innerHTML="");
+  $("#dd-plain").addEventListener("click",()=>finish(false));
+  const rb=$("#dd-restock"); if(rb) rb.addEventListener("click",()=>finish(true));
+}
 
 
 /* ===== 9 · FEE CALC ===== */
@@ -4905,6 +4932,7 @@ async function ebaySync(days){
     }
     ebayRefreshStatus();   // last_sync aktualisieren
     const sales=(r.body && Array.isArray(r.body.sales)) ? r.body.sales : [];
+    ebayReconcileCancellations(sales);   // nachträgliche Stornos vorhandener Verkäufe übernehmen
     if(!sales.length){ showToast(days?"Keine Verkäufe im gewählten Zeitraum":"Keine neuen Verkäufe gefunden"); return; }
     ebayOpenImportModal(sales);
   }catch(e){ btn.disabled=false; btn.textContent=old; _ebayBusy=false; showToast("Keine Verbindung zum Server"); }
@@ -4996,9 +5024,54 @@ function ebayMapSales(sales){
       date:s.date?String(s.date).slice(0,10):null, canceled:!!s.canceled,
       matchedEk:!!(inv||prev), likelyDup,
       ebayOrderId:s.ebayOrderId||"", ebayLineItemId:s.ebayLineItemId||"", feePct,
-      shipTo:s.shipTo||null });
+      invId: inv?inv.id:"", shipTo:s.shipTo||null });
   });
   return { items, fresh:items.filter(x=>!x.likelyDup), dups:items.filter(x=>x.likelyDup), skippedImported };
+}
+
+/* Bestand abbuchen für frisch importierte eBay-Verkäufe, die einem Bestandsartikel
+   zugeordnet sind (EAN/Name-Match -> invId). Storno-Importe (returned) buchen NICHT ab.
+   Ist der Bestandsartikel nicht mehr da, wird der Bezug gekappt (invId geleert). */
+function ebayBookStock(list){
+  let changed=false;
+  (list||[]).forEach(f=>{
+    if(!f || f.returned || !f.invId) return;
+    const it=inventory.find(x=>x.id===f.invId);
+    if(!it){ f.invId=""; return; }
+    it.qty=(it.qty||0)-(f.qty||1); it.touchedAt=new Date().toISOString(); changed=true;
+    if(it.qty<=0) inventory=inventory.filter(x=>x.id!==it.id);
+  });
+  if(changed){ try{ DB.saveInventory(inventory); }catch(e){} }
+  return changed;
+}
+
+/* Storno-Nachzug: meldet eBay einen BEREITS importierten Verkauf nachträglich als
+   storniert, wird der vorhandene Verkauf auf „retourniert" gesetzt (raus aus Umsatz/
+   Gewinn) und – falls einem Bestandsartikel zugeordnet – die Menge zurück ins Lager
+   gebucht. Läuft bei jedem Sync, bevor der Import die Stornos als „schon da" überspringt. */
+function ebayReconcileCancellations(sales){
+  if(!Array.isArray(sales)) return 0;
+  let n=0, invChanged=false;
+  sales.forEach(s=>{
+    if(!s || !s.canceled) return;
+    const li=s.ebayLineItemId;
+    const sig=ebaySig(s.ebayOrderId, s.title, s.date);
+    const f = (li && flips.find(x=>x.ebayLineItemId===li)) ||
+              (sig && flips.find(x=>(x.src==="ebay"||x.ebayLineItemId) && ebaySig(x.ebayOrderId,x.name,x.date)===sig));
+    if(!f || f.returned) return;
+    f.returned=true; f.returnDate=new Date().toISOString(); n++;
+    if(f.invId){ const it=inventory.find(x=>x.id===f.invId); if(it){ it.qty=(it.qty||0)+(f.qty||1); it.touchedAt=new Date().toISOString(); invChanged=true; } }
+  });
+  if(n){
+    try{ DB.saveFlips(flips); }catch(e){}
+    if(invChanged){ try{ DB.saveInventory(inventory); }catch(e){} }
+    if(typeof renderTrackerList==="function") renderTrackerList();
+    if(typeof renderInventory==="function") renderInventory();
+    if(typeof renderDashboard==="function") renderDashboard();
+    if(typeof renderReport==="function") renderReport();
+    showToast("↩ "+n+" eBay-Storno"+(n===1?"":"s")+" übernommen – Verkauf raus, Menge zurück ins Lager");
+  }
+  return n;
 }
 
 function ebayOpenImportModal(sales){
@@ -5044,12 +5117,14 @@ function ebayOpenImportModal(sales){
         date:x.date?new Date(x.date+"T12:00:00").toISOString():new Date().toISOString(),
         img:x.img||null, platform:x.platform, imported:true, src:"ebay",
         ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled,
-        shipTo:x.shipTo||null }));
+        invId:x.invId||"", shipTo:x.shipTo||null }));
       flips = newFlips.concat(flips);
+      const booked = ebayBookStock(newFlips);   // Bestand der zugeordneten Artikel abbuchen
       try{ await DB.saveFlips(flips); }catch(e){}
       close(); showToast(`✓ ${newFlips.length} eBay-Verkäufe importiert`);
       if(typeof renderTrackerList==="function") renderTrackerList();
       if(typeof renderDashboard==="function") renderDashboard();
+      if(booked && typeof renderInventory==="function") renderInventory();
       if(typeof renderReport==="function") renderReport();
     });
   };
@@ -5084,11 +5159,13 @@ async function ebayAutoImport(sales){
     date:x.date?new Date(x.date+"T12:00:00").toISOString():new Date().toISOString(),
     img:x.img||null, platform:x.platform, imported:true, src:"ebay",
     ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled,
-    shipTo:x.shipTo||null }));
+    invId:x.invId||"", shipTo:x.shipTo||null }));
   flips = newFlips.concat(flips);
+  const booked = ebayBookStock(newFlips);   // Bestand der zugeordneten Artikel abbuchen
   try{ await DB.saveFlips(flips); }catch(e){}
   if(typeof renderTrackerList==="function") renderTrackerList();
   if(typeof renderDashboard==="function") renderDashboard();
+  if(booked && typeof renderInventory==="function") renderInventory();
   if(typeof renderReport==="function") renderReport();
   return newFlips.length;
 }
@@ -5100,6 +5177,7 @@ async function ebayAutoRun(){
   if(!r.ok){ if(r.status===409 || (r.body&&r.body.error==="not_connected")){ _ebayConnected=false; ebaySetRow("ready"); ebayScheduleAuto(); } return; }
   const sales=(r.body && Array.isArray(r.body.sales)) ? r.body.sales : [];
   ebayRefreshStatus();
+  ebayReconcileCancellations(sales);   // nachträgliche Stornos vorhandener Verkäufe übernehmen
   if(!sales.length) return;
   if((_ebayCfg.mode||"review")==="auto"){ const n=await ebayAutoImport(sales); if(n>0) showToast("✓ "+n+" neue eBay-Verkäufe automatisch importiert"); }
   else ebayOpenImportModal(sales);
