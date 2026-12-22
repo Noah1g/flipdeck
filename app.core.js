@@ -5487,34 +5487,32 @@ function dhlConnect(){
   if(_dhlBusy) return;
   const ic="width:100%;height:40px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--cell);color:inherit;font-size:14px;font-family:inherit;box-sizing:border-box";
   const lf=[["A4","A4 (Normalpapier)"],["910-300-700","Label 105×208 (A5-Bogen)"],["910-300-300","Label 105×148 (A5-Bogen)"],["910-300-610","Thermo-Rolle 103×199"],["910-300-410","Thermo-Rolle 103×150"]];
-  $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal" style="max-width:500px;max-height:92vh;overflow:auto">
+  let envMode="sandbox";
+  $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal" style="max-width:470px;max-height:92vh;overflow:auto">
     <div class="flex items-start justify-between gap-3 mb-1"><div><p class="font-bold text-[18px]">DHL verbinden</p>
-      <p class="c-sub text-[12.5px] mt-0.5">Zugangsdaten aus dem DHL-Entwicklerportal (developer.dhl.com) + deinem Geschäftskundenportal (GKP). Werden sicher serverseitig gespeichert — nie im Browser.</p></div>
+      <p class="c-sub text-[12.5px] mt-0.5">Nur dein Geschäftskundenportal-Login (GKP) + EKP. Die App-Schlüssel liegen sicher im Server — du brauchst sie hier nicht.</p></div>
       <button id="dh-x" class="iconbtn" title="Schließen" aria-label="Schließen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 
-    <p class="label mb-1 mt-3">Umgebung</p>
-    <select id="dh-env" style="${ic};cursor:pointer">
-      <option value="sandbox" selected>Sandbox (Test — kostenlos, keine echten Labels)</option>
-      <option value="production">Produktiv (echte, kostenpflichtige Labels)</option>
-    </select>
-    <p class="c-sub text-[11px] leading-relaxed" style="margin-top:6px">Tipp: zuerst in der <b>Sandbox</b> testen. DHL-Sandbox-Zugang: Benutzer <code>user-valid</code>, Passwort <code>SandboxPasswort2023!</code>, Abrechnungsnummer <code>33333333330102</code>.</p>
+    <p class="label mb-1 mt-3">Modus</p>
+    <div id="dh-seg" style="display:flex;gap:4px;background:var(--cell-2);border:1px solid var(--line);border-radius:12px;padding:4px">
+      <button type="button" data-env="sandbox" class="dh-seg-btn" style="flex:1;height:34px;border:none;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer">Testmodus</button>
+      <button type="button" data-env="production" class="dh-seg-btn" style="flex:1;height:34px;border:none;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer">Live</button>
+    </div>
+    <p id="dh-modehint" class="c-sub text-[11px] leading-relaxed" style="margin-top:6px"></p>
 
-    <p class="label mb-1 mt-3">API-Key (Client-ID der App)</p>
-    <input id="dh-key" type="text" autocomplete="off" spellcheck="false" style="${ic}">
-    <p class="label mb-1 mt-3">API-Secret (Client-Secret der App)</p>
-    <input id="dh-secret" type="password" autocomplete="off" spellcheck="false" style="${ic}">
-    <p class="label mb-1 mt-3">GKP-Benutzername</p>
+    <p class="font-semibold text-[13.5px] mb-1 mt-4">1 · Geschäftskundenportal (GKP)</p>
+    <p class="label mb-1 mt-1">Benutzername</p>
     <input id="dh-user" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nur Kleinbuchstaben" style="${ic}">
-    <p class="label mb-1 mt-3">GKP-Passwort</p>
+    <p class="label mb-1 mt-3">Passwort</p>
     <input id="dh-pass" type="password" autocomplete="off" spellcheck="false" style="${ic}">
-    <p class="label mb-1 mt-3">Abrechnungsnummer <span class="c-sub">(14-stellig)</span></p>
-    <input id="dh-bill" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="EKP (10) + Verfahren (2) + Teilnahme (2)" style="${ic}">
-    <p class="label mb-1 mt-3">Label-Format</p>
-    <select id="dh-fmt" style="${ic};cursor:pointer">${lf.map(o=>`<option value="${o[0]}"${o[0]==="A4"?" selected":""}>${o[1]}</option>`).join("")}</select>
+    <div class="grid grid-cols-3 gap-2 mt-3">
+      <div style="grid-column:span 2"><p class="label mb-1">EKP <span class="c-sub">(10-stellig)</span></p><input id="dh-ekp" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" style="${ic}"></div>
+      <div style="grid-column:span 1"><p class="label mb-1">Teilnahme</p><input id="dh-teil" type="text" autocomplete="off" spellcheck="false" value="01" style="${ic}"></div>
+    </div>
+    <button id="dh-fill" type="button" class="btn-ghost" style="width:100%;margin-top:8px;font-size:12.5px">Sandbox-Testdaten einsetzen</button>
 
-    <div style="height:1px;background:var(--line);margin:16px 0 12px"></div>
-    <p class="font-semibold text-[13.5px] mb-1">Absender (steht auf jedem Label)</p>
-    <p class="label mb-1 mt-2">Name / Firma</p>
+    <p class="font-semibold text-[13.5px] mb-1 mt-4">2 · Absender (steht auf jedem Label)</p>
+    <p class="label mb-1 mt-1">Name / Firma</p>
     <input id="dh-sname" type="text" autocomplete="off" style="${ic}">
     <p class="label mb-1 mt-3">Straße &amp; Hausnummer</p>
     <input id="dh-sstreet" type="text" autocomplete="off" placeholder="z. B. Musterstraße 12" style="${ic}">
@@ -5525,20 +5523,39 @@ function dhlConnect(){
     <p class="label mb-1 mt-3">E-Mail <span class="c-sub">(optional)</span></p>
     <input id="dh-smail" type="email" autocomplete="off" spellcheck="false" style="${ic}">
 
-    <p id="dh-err" class="text-[12px]" style="color:var(--danger);min-height:15px;margin-top:10px"></p>
+    <p class="font-semibold text-[13.5px] mb-1 mt-4">3 · Label-Format</p>
+    <select id="dh-fmt" style="${ic};cursor:pointer">${lf.map(o=>`<option value="${o[0]}"${o[0]==="A4"?" selected":""}>${o[1]}</option>`).join("")}</select>
+
+    <p id="dh-err" class="text-[12px]" style="color:var(--danger);min-height:15px;margin-top:12px"></p>
     <div class="grid grid-cols-2 gap-3 mt-2"><button id="dh-cancel" class="btn-ghost">Abbrechen</button><button id="dh-do" class="btn-accent">Verbinden</button></div>
   </div></div>`;
   const close=()=>{ $("#modal-root").innerHTML=""; };
   $("#dh-x").addEventListener("click",close); $("#dh-cancel").addEventListener("click",close);
+  const paintSeg=()=>{
+    $$("#dh-seg .dh-seg-btn").forEach(btn=>{ const on=btn.dataset.env===envMode;
+      btn.style.background=on?"var(--cell)":"transparent";
+      btn.style.color=on?(envMode==="production"?"var(--accent)":"#f5a524"):"var(--sub)";
+      btn.style.boxShadow=on?"0 1px 3px rgba(0,0,0,.18)":"none"; });
+    $("#dh-modehint").innerHTML = envMode==="production"
+      ? "<b style=\"color:var(--accent)\">Live</b> — erzeugt echte, kostenpflichtige Labels über dein DHL-Konto."
+      : "<b style=\"color:#f5a524\">Testmodus</b> — kostenlose Test-Labels. Button unten füllt die DHL-Sandbox-Zugangsdaten.";
+  };
+  $$("#dh-seg .dh-seg-btn").forEach(btn=>btn.addEventListener("click",()=>{ envMode=btn.dataset.env; paintSeg(); }));
+  paintSeg();
+  $("#dh-fill").addEventListener("click",()=>{
+    envMode="sandbox"; paintSeg();
+    $("#dh-user").value="user-valid"; $("#dh-pass").value="SandboxPasswort2023!"; $("#dh-ekp").value="3333333333"; $("#dh-teil").value="02";
+    if(!$("#dh-sname").value.trim()){ $("#dh-sname").value="Test Absender"; $("#dh-sstreet").value="Sträßchensweg 10"; $("#dh-szip").value="53113"; $("#dh-scity").value="Bonn"; }
+    showToast("Sandbox-Testdaten eingesetzt");
+  });
   $("#dh-do").addEventListener("click", async ()=>{
     const err=$("#dh-err");
     const payload={
-      env: $("#dh-env").value,
-      api_key: $("#dh-key").value.trim(),
-      api_secret: $("#dh-secret").value.trim(),
+      env: envMode,
       gkp_user: $("#dh-user").value.trim(),
       gkp_password: $("#dh-pass").value,
-      billing_number: $("#dh-bill").value.replace(/\s/g,""),
+      ekp: $("#dh-ekp").value.replace(/\s/g,""),
+      teilnahme: $("#dh-teil").value.trim() || "01",
       print_format: $("#dh-fmt").value,
       sender: {
         name1: $("#dh-sname").value.trim(),
@@ -5548,8 +5565,8 @@ function dhlConnect(){
         email: $("#dh-smail").value.trim() || null,
       },
     };
-    if(!payload.api_key||!payload.api_secret||!payload.gkp_user||!payload.gkp_password){ err.textContent="Bitte API-Key, API-Secret, GKP-Benutzer und -Passwort ausfüllen."; return; }
-    if(!/^\w{14}$/.test(payload.billing_number)){ err.textContent="Abrechnungsnummer muss genau 14 Zeichen haben (EKP10 + Verfahren2 + Teilnahme2)."; return; }
+    if(!payload.gkp_user||!payload.gkp_password){ err.textContent="Bitte GKP-Benutzername und -Passwort ausfüllen."; return; }
+    if(!/^\d{10}$/.test(payload.ekp)){ err.textContent="EKP muss genau 10 Ziffern haben."; return; }
     if(!payload.sender.name1||!payload.sender.addressStreet||!payload.sender.postalCode||!payload.sender.city){ err.textContent="Bitte die Absenderadresse vollständig ausfüllen."; return; }
     const doBtn=$("#dh-do"); doBtn.disabled=true; doBtn.textContent="Prüfe …"; err.textContent="";
     let r; try{ r=await dhlApi("connect", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(payload) }); }
@@ -5559,17 +5576,19 @@ function dhlConnect(){
     const b=r.body||{};
     const d = b.detail ? (" · "+String(b.detail).replace(/\s+/g," ").trim().slice(0,160)) : "";
     err.textContent =
-        b.error==="missing_fields" ? "Bitte alle Pflichtfelder ausfüllen."
-      : b.error==="bad_billing_number" ? "Abrechnungsnummer ungültig (genau 14 Zeichen)."
+        b.error==="app_not_configured" ? "Server noch nicht eingerichtet: DHL_API_KEY & DHL_API_SECRET müssen einmalig in Vercel gesetzt werden."
+      : b.error==="missing_fields" ? "Bitte GKP-Benutzername und -Passwort ausfüllen."
+      : b.error==="bad_ekp" ? "EKP muss genau 10 Ziffern haben."
+      : b.error==="bad_teilnahme" ? "Teilnahme muss 2-stellig sein (z. B. 01)."
       : b.error==="bad_sender" ? "Absenderadresse unvollständig."
-      : b.error==="auth_failed" ? ("Zugangsdaten abgelehnt — API-Key/Secret oder GKP-Benutzer/Passwort stimmen nicht."+d)
+      : b.error==="auth_failed" ? ("Zugangsdaten abgelehnt — GKP-Benutzer/Passwort stimmen nicht (oder das GKP-Passwort ist abgelaufen)."+d)
       : b.error==="token_failed" ? ("DHL-Login fehlgeschlagen (HTTP "+(b.status||"?")+")"+d)
       : b.error==="dhl_unreachable" ? ("DHL nicht erreichbar"+d)
       : b.error==="save_failed" ? ("Speichern fehlgeschlagen — ist die Tabelle dhl_tokens in Supabase angelegt?"+d)
       : b.error==="not_authenticated" ? "Bitte zuerst in Flipdeck einloggen."
       : ("Unerwarteter Fehler — HTTP "+(r.status||"?")+(b.error?(" / "+b.error):"")+d);
   });
-  setTimeout(()=>{ const el=$("#dh-key"); if(el) el.focus(); }, 50);
+  setTimeout(()=>{ const el=$("#dh-user"); if(el) el.focus(); }, 50);
 }
 /* Label-Erstellung. flip optional: prefill Referenz; nach Erfolg Tracking an den Verkauf. */
 function dhlLabelModal(flip){

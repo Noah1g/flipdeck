@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v169";   // v169 (App v5.26.21): DHL-Client — Verbinden (App-Key/Secret + GKP + Abrechnungsnr + Absender, Sandbox/Produktiv), Status-Karte, Label-Erstellung (OAuth ROPC -> POST /orders, PDF-Download + Tracking an den Verkauf), Button im Verkaufs-Detail. Marktplatz-Backends als je 1 Function gebuendelt (Vercel 12-Limit). v168 war: Kaufland-Fehlerdiagnosh) von 403 (Schluessel ok, Zugriff/Onboarding noch nicht frei). v167 war: Kaufland-Client (Formular, Import, Auto-Sync)
+const VERSION    = "flipdeck-v170";   // v170 (App v5.26.22): DHL-Verbinden-Maske verschlankt (nexustool-Stil) — App-Key/Secret NICHT mehr im Formular, liegen jetzt in Vercel-Env (DHL_API_KEY/_SECRET); Nutzer gibt nur GKP-Benutzer+Passwort+EKP(10)+Teilnahme(2) ein, Backend baut die 14-stellige Abrechnungsnr (EKP+01+Teilnahme). Test/Live-Schalter, "Sandbox-Testdaten einsetzen"-Button. v169 war: DHL-Client (Verbinden alt mit Key/Secret-Feldern, Status, Label, ROPC->POST /orders). v168 war: Kaufland-Fehlerdiagnose 401/403. v167 war: Kaufland-Client
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;

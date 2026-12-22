@@ -12,10 +12,23 @@
 // -> access_token. Danach POST /parcel/de/shipping/v2/orders mit Authorization: Bearer.
 // Secrets liegen pro Nutzer in Supabase (dhl_tokens), nie im Client-Bundle.
 
-const { jsonRes, bearer, userFromToken, sbAdmin } = require("./ebay/_lib");
+const { jsonRes, bearer, userFromToken, sbAdmin, env } = require("./ebay/_lib");
 
 const HOSTS = { sandbox: "https://api-sandbox.dhl.com", production: "https://api-eu.dhl.com" };
 function hostFor(e) { return HOSTS[e === "production" ? "production" : "sandbox"]; }
+
+// Die Entwickler-App-Zugangsdaten liegen zentral in Vercel-Env (NICHT pro Nutzer),
+// wie bei eBay. Nutzer geben nur ihren GKP-Login + EKP ein. Optionale _PROD-Override
+// fuer Produktiv, falls DHL dort andere Keys vergibt.
+function appCreds(envMode) {
+  const prod = envMode === "production";
+  const key = (prod && env("DHL_API_KEY_PROD")) || env("DHL_API_KEY");
+  const sec = (prod && env("DHL_API_SECRET_PROD")) || env("DHL_API_SECRET");
+  return { key, sec };
+}
+// Abrechnungsnummer (14) = EKP(10) + Verfahren(2) + Teilnahme(2). Verfahren fuer
+// V01PAK (DHL Paket national) = "01".
+function billingFor(ekp, teilnahme) { return String(ekp) + "01" + String(teilnahme); }
 
 function readBody(req) {
   return new Promise((resolve) => {
@@ -28,12 +41,14 @@ function readBody(req) {
 
 async function getToken(creds) {
   const host = hostFor(creds.env);
+  const { key, sec } = appCreds(creds.env);
+  if (!key || !sec) return { ok: false, status: 0, token: null, body: { error: "app_not_configured" } };
   const form = new URLSearchParams({
     grant_type: "password",
     username: creds.gkp_user,
     password: creds.gkp_password,
-    client_id: creds.api_key,
-    client_secret: creds.api_secret,
+    client_id: key,
+    client_secret: sec,
   });
   let r, j = {};
   try {
@@ -84,28 +99,35 @@ async function deleteCreds(uid) {
 async function handleConnect(req, res, user) {
   if (req.method !== "POST") return jsonRes(res, 405, { error: "method_not_allowed" });
   const b = await readBody(req);
-  const env = b.env === "production" ? "production" : "sandbox";
-  const api_key = String((b && b.api_key) || "").trim();
-  const api_secret = String((b && b.api_secret) || "").trim();
+  const envMode = b.env === "production" ? "production" : "sandbox";
   const gkp_user = String((b && b.gkp_user) || "").trim();
   const gkp_password = String((b && b.gkp_password) || "");
-  const billing_number = String((b && b.billing_number) || "").trim();
+  const ekp = String((b && b.ekp) || "").replace(/\s/g, "");
+  const teilnahme = (String((b && b.teilnahme) || "").replace(/\s/g, "").toUpperCase()) || "01";
   const print_format = (String((b && b.print_format) || "A4").trim()) || "A4";
   const s = b && b.sender && typeof b.sender === "object" ? b.sender : null;
-  if (!api_key || !api_secret || !gkp_user || !gkp_password) return jsonRes(res, 400, { error: "missing_fields" });
-  if (!/^\w{14}$/.test(billing_number)) return jsonRes(res, 400, { error: "bad_billing_number" });
+
+  // App-Keys sind serverseitig (Vercel-Env) konfiguriert?
+  if (!appCreds(envMode).key || !appCreds(envMode).sec) return jsonRes(res, 500, { error: "app_not_configured" });
+  if (!gkp_user || !gkp_password) return jsonRes(res, 400, { error: "missing_fields" });
+  if (!/^\d{10}$/.test(ekp)) return jsonRes(res, 400, { error: "bad_ekp" });
+  if (!/^[0-9A-Z]{2}$/.test(teilnahme)) return jsonRes(res, 400, { error: "bad_teilnahme" });
   if (!s || !s.name1 || !s.addressStreet || !s.postalCode || !s.city) return jsonRes(res, 400, { error: "bad_sender" });
+
+  const billing_number = billingFor(ekp, teilnahme);
+
   let t;
-  try { t = await getToken({ env, gkp_user, gkp_password, api_key, api_secret }); }
+  try { t = await getToken({ env: envMode, gkp_user, gkp_password }); }
   catch (e) { return jsonRes(res, 502, { error: "dhl_unreachable", detail: String((e && e.message) || e) }); }
   if (!t.token) {
+    if (t.body && t.body.error === "app_not_configured") return jsonRes(res, 500, { error: "app_not_configured" });
     const detail = (t.body && (t.body.error_description || t.body.error || t.body.message)) || ("HTTP " + t.status);
     const reason = t.status === 401 || t.status === 400 ? "auth_failed" : (t.status === 0 ? "dhl_unreachable" : "token_failed");
     return jsonRes(res, reason === "auth_failed" ? 401 : 502, { error: reason, status: t.status, detail: String(detail).slice(0, 220) });
   }
   try {
     await saveCreds(user.id, {
-      env, api_key, api_secret, gkp_user, gkp_password, billing_number, print_format,
+      env: envMode, gkp_user, gkp_password, ekp, teilnahme, billing_number, print_format,
       sender: {
         name1: String(s.name1).slice(0, 50),
         addressStreet: String(s.addressStreet).slice(0, 50),
@@ -117,18 +139,19 @@ async function handleConnect(req, res, user) {
       connected_at: new Date().toISOString(),
     });
   } catch (e) { return jsonRes(res, 500, { error: "save_failed", detail: String((e && e.message) || e) }); }
-  return jsonRes(res, 200, { ok: true, connected: true, env });
+  return jsonRes(res, 200, { ok: true, connected: true, env: envMode });
 }
 
 async function handleStatus(req, res, user) {
   const c = await loadCreds(user.id);
-  if (!c) return jsonRes(res, 200, { configured: true, connected: false });
+  if (!c) return jsonRes(res, 200, { configured: true, connected: false, app_ready: !!(appCreds("sandbox").key && appCreds("sandbox").sec) });
   return jsonRes(res, 200, {
     configured: true, connected: true,
     env: c.env || "sandbox",
     has_sender: !!c.sender,
     sender_name: c.sender && c.sender.name1 ? c.sender.name1 : null,
-    billing_tail: (c.billing_number || "").slice(-4),
+    ekp_tail: (c.ekp || "").slice(-4),
+    teilnahme: c.teilnahme || null,
     print_format: c.print_format || "A4",
     connected_at: c.connected_at || null,
     last_label_at: c.last_label_at || null,
