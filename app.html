@@ -125,6 +125,10 @@ input[type=date].field::-webkit-calendar-picker-indicator{ filter:invert(.6); cu
 .light select.field{ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>"); }
 .light .cell{ background:color-mix(in srgb, var(--cell) 92%, transparent); box-shadow:0 1px 0 rgba(255,255,255,.6) inset, 0 18px 44px -30px rgba(0,0,0,.22); }
 .light .cell::before{ background:linear-gradient(155deg, rgba(0,0,0,.06), transparent 60%); }
+/* v5.26.28 Light-Mode Lesbarkeit: Sonderfälle die weißen/aufgehellten Text annehmen (Rest löst das dunklere --accent/--sub-Token) */
+.light .pill-blue{ color:color-mix(in srgb,var(--brand) 82%, #000); border-color:color-mix(in srgb,var(--brand) 34%,transparent); }
+.light .nav-profile .avatar{ color:#0a3a28; }
+.light .region button[aria-selected="true"] .r-pct{ color:var(--brand); }
 /* Ladenhüter-Pills (theme-unabhängige Warnfarben) */
 .pill-stale{ background:rgba(251,191,36,.16); color:#fbbf24; }
 .light .pill-stale{ color:#a86f00; background:rgba(251,191,36,.18); }
@@ -251,7 +255,10 @@ input[type=date].field::-webkit-calendar-picker-indicator{ filter:invert(.6); cu
 .seg-btn:hover{ color:var(--text); border-color:color-mix(in srgb,var(--brand) 38%,transparent); }
 .seg-btn:active{ transform:scale(.96); }
 .seg-btn.is-active{ color:#fff; background:linear-gradient(180deg, color-mix(in srgb,var(--brand) 92%, #fff 8%), color-mix(in srgb,var(--brand) 74%, #000)); border-color:transparent; box-shadow:0 8px 20px -10px color-mix(in srgb,var(--brand) 60%,transparent); }
-.light .seg-btn.is-active{ color:#fff; }
+/* v5.26.28: Primär-Buttons/aktive Segmente haben eine HELLE Grün-Tint-Basis im Light-Mode
+   (Design: "kein grüner Slab"), deshalb muss der Text DUNKELgrün sein, nicht #EAFBF3/weiß. */
+.light .seg-btn.is-active, .light .seg button[aria-selected="true"]{ color:color-mix(in srgb,var(--accent) 78%, #000) !important; }
+.light .btn-accent{ color:color-mix(in srgb,var(--accent) 80%, #000) !important; font-weight:700; }
 .pill-floor{ background:color-mix(in srgb,var(--cell-2) 55%, transparent); color:var(--sub); border-color:var(--line); font-variant-numeric:tabular-nums; }
 .pill-floor svg{ color:var(--sub); opacity:.85; }
 .pill-floor .pf-label{ color:var(--sub); font-weight:600; }
@@ -1211,7 +1218,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     <div class="auth-brand">
       <img class="app-icon-img" src="./logos/appicon.png" alt="Flipdeck" style="margin-bottom:15px" />
       <span class="wordmark" style="font-size:40px">Flip<span class="g">deck</span></span>
-      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.27</span></div>
+      <div class="auth-tag"><p class="c-sub text-sm" data-i18n="login.subtitle">Hub fürs alternative Reselling</p><span class="auth-ver">v5.26.28</span></div>
     </div>
     <div class="cell auth-card">
       <div class="seg mb-5" id="auth-switch" style="display:flex;width:100%">
@@ -1264,7 +1271,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
       <!-- LINKS · Logo -->
       <div class="nav-left">
         <span class="wordmark" style="font-size:21px">Flip<span class="g">deck</span></span>
-        <span class="nav-ver">v5.26.27</span>
+        <span class="nav-ver">v5.26.28</span>
       </div>
 
       <!-- MITTE · Tabs (perfekt zentriert) -->
@@ -2563,7 +2570,7 @@ body.perf-mode .cell,body.perf-mode .hero-card,body.perf-mode .panel,body.perf-m
     </div>
   </section>
 
-  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.27 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
+  <footer class="shell px-4 pb-10 pt-2 text-center"><p class="c-sub text-xs">Flipdeck v5.26.28 · entwickelt von noah1g · Daten sicher in Supabase · © 2026</p></footer>
   </main>
 </div>
 

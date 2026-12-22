@@ -665,7 +665,11 @@ let themeMode = DB.getSetting("mode","dark");   // 'dark' | 'light'
 let lang      = DB.getSetting("lang","de");     // 'de' | 'en'
 
 /* Light-Mode: nur die Neutral-Tokens werden überschrieben, Akzentfarbe bleibt */
-const LIGHT_TOKENS = { "--bg":"#f3f4f7","--cell":"#ffffff","--cell-2":"#eef0f4","--text":"#1c1c1e","--sub":"#6b7280","--line":"rgba(0,0,0,.09)","--glow":"rgba(0,0,0,.10)" };
+// v5.26.28: Light-Mode braucht ein DUNKLERES Grün — Moss #29A87A hat als Text auf Weiß
+// nur ~3.3:1 (fällt durch AA). #0A7A52 ≈ Emerald-700: Text auf Weiß ~5:1, Weiß auf Grün (Buttons) ~4:1.
+// --accent==--brand -> fixt in einem Rutsch alle color:var(--accent)/--brand-Texte UND weiß-auf-grün-Buttons.
+// --sub dunkler (#525a66 ~6:1 statt #6b7280 mit Opacity grenzwertig).
+const LIGHT_TOKENS = { "--bg":"#f3f4f7","--cell":"#ffffff","--cell-2":"#eef0f4","--text":"#1c1c1e","--sub":"#525a66","--line":"rgba(0,0,0,.09)","--glow":"rgba(0,0,0,.10)","--accent":"#0A7A52","--accent-2":"#065C3D" };
 function applyPalette(key){ Store.set("fg_theme",key); applyTheme(); }
 function applyTheme(){ /* v5.26.2 TEMP: Palette-Picker ausgeblendet -> Main-Colourway erzwingen. Zurücksetzen: const key=Store.get("fg_theme")||"moss"; */ const key="moss"; const p=PALETTES[key]; if(!p) return;
   const tokens = Object.assign({}, p.t, themeMode==="light" ? LIGHT_TOKENS : {});
