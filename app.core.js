@@ -1030,15 +1030,17 @@ function setTab(name, instant){
   if(name==="report") renderReport();
   if(name==="profil") renderProfil();
   if(name==="admin"){ renderAdmin(); renderFeedbackAdmin(); }
-  if(name==="guides") renderGuides();
+  if(name==="guides") renderHelpChat();
 }
 $$("#tabs button").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 window.addEventListener("resize", moveThumb);
 
-/* ===== Guides & Hilfe — kurze, klare Erklärungen mit Direkt-Sprung zum Feature ===== */
-const GUIDES = [
-  { cat:"Erste Schritte", items:[
-    { t:"Wie Flipdeck funktioniert", ic:"🚀", act:{tab:"dashboard"}, go:"Zum Dashboard", body:`
+/* ===== Hilfe-Chat — lokaler Frage-Antwort-Assistent (ersetzt die alten Guides) =====
+   Kein Backend/LLM: durchsucht eine kuratierte Wissensbasis (Keyword + Synonym + Tippfehler-
+   Toleranz) und gibt die passende Antwort + Direkt-Sprung zum Feature zurück. Fühlt sich
+   an wie ein Chat, antwortet aber nur zu hinterlegten Flipdeck-Themen (nie halluziniert). */
+const HELP_KB = [
+  { id:"start", t:"Wie Flipdeck funktioniert", kw:"start anfang überblick funktioniert ablauf workflow reselling kreislauf wie beginne erste schritte wofür was kann die app neu einsteiger tutorial", act:{tab:"dashboard",go:"Zum Dashboard"}, body:`
       <p>Flipdeck begleitet deinen kompletten Reselling-Kreislauf — von der Recherche bis zur Auswertung:</p>
       <ol>
         <li><b>Recherchieren</b> — im Laden per <b>Barcode-Scanner</b> Preise checken, oder im <b>Gebühren-Rechner</b> vorab prüfen, ob sich ein Deal nach Gebühren lohnt.</li>
@@ -1047,8 +1049,8 @@ const GUIDES = [
         <li><b>Auswertung</b> — Dashboard &amp; Auswertung zeigen Gewinn, Marge, ROI, Pakete &amp; Retourenquote über jeden Zeitraum.</li>
       </ol>
       <p>Deine Daten liegen sicher in der Cloud und werden automatisch gesichert.</p>` },
-    { t:"Kontotyp &amp; Steuerart einstellen", ic:"⚙️", act:{tab:"profil",scat:"geschaeft"}, go:"Zu Geschäft", body:`
-      <p>Beim ersten Login (oder später unter <b>Geschäft → Steuer &amp; Verkauf → Einstellungen öffnen</b>) legst du fest, wie Flipdeck rechnet:</p>
+  { id:"steuerart", t:"Kontotyp &amp; Steuerart einstellen", kw:"privat gewerblich kleinunternehmer §19 paragraph 19 regelbesteuert steuerstatus steuerart kontotyp verkäufertyp einstellen umsatzsteuer ust mwst setup einrichten steuern konfigurieren", act:{tab:"profil",scat:"geschaeft",go:"Zu Geschäft"}, body:`
+      <p>Beim ersten Login (oder später unter <b>Profil → Geschäft → Steuer &amp; Verkauf → Einstellungen öffnen</b>) legst du fest, wie Flipdeck rechnet:</p>
       <ul>
         <li><b>Privat</b> — du verkaufst gelegentlich, <b>keine Umsatzsteuer</b>. Steuer-Felder bleiben ausgeblendet.</li>
         <li><b>Gewerblich</b> — dann wählst du den <b>Steuerstatus</b>:
@@ -1058,10 +1060,8 @@ const GUIDES = [
           </ul>
         </li>
       </ul>
-      <p>Der <b>Standard-Marktplatz</b> wird unter <b>Marktplätze</b> gewählt — danach richtet sich die Gewinn-Vorschau im Bestand.</p>` },
-  ]},
-  { cat:"Bestand &amp; Verkauf", items:[
-    { t:"Barcode scannen — Preise im Laden checken", ic:"📷", act:{tab:"inventory"}, go:"Zum Bestand", body:`
+      <p>Den <b>Standard-Marktplatz</b> wählst du im Tab <b>Marktplätze</b> — danach richtet sich die Gewinn-Vorschau im Bestand.</p>` },
+  { id:"scan", t:"Barcode scannen — Preise im Laden checken", kw:"barcode scannen scanner kamera ean code sourcing laden geschäft preis checken vergleichen idealo recherche einkaufen", act:{tab:"inventory",go:"Zum Bestand"}, body:`
       <p>Am Handy im <b>Bestand</b> auf <b>„Barcode scannen"</b> — spart beim Sourcing enorm Zeit.</p>
       <ul>
         <li>Barcode in den Rahmen halten → die <b>EAN</b> wird erkannt.</li>
@@ -1069,7 +1069,7 @@ const GUIDES = [
         <li><b>„In Bestand mit dieser EAN"</b> übernimmt die Nummer gleich in die Anlegen-Maske.</li>
       </ul>
       <p>Android scannt nativ; auf dem iPhone lädt der Scanner beim ersten Mal kurz nach. Ohne Kamera geht's per EAN-Eingabe.</p>` },
-    { t:"Artikel in den Bestand aufnehmen", ic:"📦", act:{tab:"inventory"}, go:"Zum Bestand", body:`
+  { id:"anlegen", t:"Artikel in den Bestand aufnehmen", kw:"bestand artikel anlegen hinzufügen aufnehmen einkauf ek vk erfassen inventar neu ware eintragen lager", act:{tab:"inventory",go:"Zum Bestand"}, body:`
       <p>Im <b>Bestand</b> legst du jeden Einkauf an, damit du später den Gewinn genau kennst.</p>
       <ul>
         <li><b>EK</b> (Einkaufspreis) und <b>Verkaufspreis (VK)</b> — dein geplanter Preis, brutto (vor Marktplatz-Gebühren). Der VK ist <b>optional</b> — beim Einkauf kannst du ihn offen lassen (der Artikel zeigt dann „Preis noch offen"). Bei Regelbesteuerung rechnet Flipdeck die USt heraus.</li>
@@ -1077,42 +1077,47 @@ const GUIDES = [
         <li>Optional unter <b>Workflow &amp; Einkauf</b>: Status, Einkaufsplattform + <b>Zustelldatum</b> (daraus berechnet sich die <b>Rückgabefrist</b>) und <b>Notizen</b>.</li>
       </ul>
       <p>Flipdeck zeigt sofort <b>Mindest-VK</b> (nie darunter verkaufen) und <b>Ziel-VK</b> für deine Zielmarge.</p>` },
-    { t:"Marktplatz-Vergleich: wo am meisten Gewinn?", ic:"⚖️", act:{tab:"inventory"}, go:"Zum Bestand", body:`
+  { id:"vergleich", t:"Marktplatz-Vergleich: wo am meisten Gewinn?", kw:"vergleich marktplatz gewinn wo am meisten beste plattform ebay vs kaufland welcher lohnt mehr verdienen", act:{tab:"inventory",go:"Zum Bestand"}, body:`
       <p>Klapp einen Artikel im Bestand auf → unter <b>„Wo am meisten Gewinn? · pro Stück"</b> siehst du den Gewinn je Marktplatz.</p>
       <ul>
         <li>Verglichen werden nur die <b>echten Gebühren-Marktplätze</b> (z. B. eBay vs. Kaufland) — der beste ist mit ◆ markiert.</li>
         <li>Gebührenfreie Kanäle (Kleinanzeigen, Vinted, Privat) werden bewusst weggelassen — die sind ohnehin am besten.</li>
       </ul>
       <p>Nur bei <b>gewerblichen</b> Konten sichtbar.</p>` },
-    { t:"Einen Verkauf eintragen", ic:"💸", act:{tab:"inventory"}, go:"Zum Bestand", body:`
+  { id:"verkauf", t:"Einen Verkauf eintragen", kw:"verkauf eintragen verkaufen verkauft tracker als verkauf gebühren abziehen hand manuell erfassen sale", act:{tab:"inventory",go:"Zum Bestand"}, body:`
       <p>Beim verkauften Artikel im Bestand auf <b>„Als Verkauf an Tracker"</b> tippen.</p>
       <ul>
         <li><b>Marktplatz wählen</b> — die passenden <b>Gebühren werden automatisch</b> abgezogen. Die <b>Gebühren-Kategorie</b> (eBay bzw. Kaufland) ist vorbelegt, lässt sich im Dialog aber pro Verkauf anpassen.</li>
         <li><b>eBay Privat</b>: innerdeutsch 0 €, Ausland 5 %. Regelbesteuert: die USt wird als „ans Finanzamt" ausgewiesen.</li>
         <li>Der <b>Gewinn</b> wird live berechnet und landet im Tracker &amp; in der Auswertung.</li>
       </ul>` },
-    { t:"Kundenretoure &amp; Teilerstattung", ic:"↩️", act:{tab:"tracker"}, go:"Zu Verkäufe", body:`
+  { id:"retoure", t:"Kundenretoure &amp; Teilerstattung", kw:"retoure rückgabe zurück zurückgeschickt reklamation rücksendung teilerstattung erstattung kulanz b-ware a-ware storno kunde umtausch geld zurück", act:{tab:"tracker",go:"Zu Verkäufe"}, body:`
       <p>Öffne einen Verkauf (Verkäufe-Tab) → unter <b>Aktionen</b>:</p>
       <ul>
         <li><b>Kundenretoure</b> (nur bei <b>gewerblichen</b> Konten) — der Verkauf zählt nicht mehr für Umsatz &amp; Gewinn. Du wählst, was mit dem Artikel passiert: <b>als B-Ware</b> anlegen (eigener Artikel, Preis offen), <b>als A-Ware</b> zurück in den Bestand, oder <b>nicht ins Lager</b> (Totalverlust).</li>
         <li><b>Teilerstattung</b> (auch bei Privat) — du hast dem Käufer etwas zurückerstattet (Kulanz): Verkauf bleibt gültig, aber <b>Umsatz &amp; Gewinn sinken</b> um den Betrag.</li>
       </ul>
       <p>Deine <b>Retourenquote</b> siehst du im Dashboard auf der Karte <b>„Pakete"</b> (versendet + wie viele % retour).</p>` },
-    { t:"Deal-Score &amp; ROI verstehen", ic:"◆", act:{tab:"inventory"}, go:"Zum Bestand", body:`
+  { id:"storno", t:"Verkauf stornieren oder löschen", kw:"storno stornieren storniert abgebrochen cancel verkauf löschen entfernen rückgängig falsch eingetragen bestellung abgebrochen", act:{tab:"tracker",go:"Zu Verkäufe"}, body:`
+      <p>Je nachdem, was passiert ist:</p>
+      <ul>
+        <li><b>Käufer hat vor Versand storniert</b> (eBay-Import): beim nächsten Sync erkennt Flipdeck den Storno automatisch — der Verkauf fällt aus Umsatz/Gewinn raus und die Menge geht <b>zurück ins Lager</b>.</li>
+        <li><b>Von Hand löschen:</b> Verkäufe-Tab → Verkauf öffnen bzw. in der Produkt-Ansicht die Zeile per <b>Mülleimer</b> löschen. Du wirst gefragt und kannst den Artikel optional <b>zurück ins Lager</b> buchen. Mit <b>Rückgängig (Strg/Cmd+Z)</b> umkehrbar.</li>
+        <li><b>Kunde schickt zurück</b> → das ist eine <b>Retoure</b>, kein Löschen (siehe „Kundenretoure").</li>
+      </ul>` },
+  { id:"dealscore", t:"Deal-Score &amp; ROI verstehen", kw:"deal score roi rendite abcde a b c d e profitabel bewertung marge wie gut buchstabe note", act:{tab:"inventory",go:"Zum Bestand"}, body:`
       <p>Der <b>Deal-Score (A–E)</b> zeigt auf einen Blick, wie profitabel ein Artikel ist — gemessen am <b>ROI</b> (Gewinn ÷ Einkaufspreis).</p>
       <ul>
         <li><b>A</b> ≥ 50 % · <b>B</b> ≥ 30 % · <b>C</b> ≥ 15 % · <b>D</b> ≥ 5 % · <b>E</b> darunter/Verlust.</li>
         <li>Der Score folgt deinem <b>Standard-Marktplatz</b> (dessen Gebühren). Tippe auf den <b>◆ Deal</b>-Pill für die Erklärung.</li>
       </ul>` },
-    { t:"Verkäufe-Übersicht (Nach Produkt)", ic:"📊", act:{tab:"tracker"}, go:"Zu Verkäufe", body:`
+  { id:"verkaeufe", t:"Verkäufe-Übersicht (Nach Produkt)", kw:"verkäufe übersicht nach produkt tracker liste historie alle verkäufe gruppiert löschen", act:{tab:"tracker",go:"Zu Verkäufe"}, body:`
       <p>Im <b>Verkäufe</b>-Tab siehst du alle Verkäufe. Bei viel Umschlag nutze die Ansicht <b>„Nach Produkt"</b>:</p>
       <ul>
         <li>Eine Zeile pro Produkt mit Anzahl Verkäufe, Stück und Gesamt-Gewinn.</li>
         <li>Aufklappen zeigt die Einzelverkäufe — jede Zeile mit <b>Mülleimer</b> zum Löschen (per Rückgängig wiederholbar).</li>
       </ul>` },
-  ]},
-  { cat:"Gebühren, Preise &amp; Steuer", items:[
-    { t:"Gebühren-Rechner (eBay &amp; Kaufland)", ic:"🧮", act:{tab:"calc"}, go:"Zum Rechner", body:`
+  { id:"rechner", t:"Gebühren-Rechner (eBay &amp; Kaufland)", kw:"gebühren rechner calc fee rechnen ebay kaufland provision vorab prüfen lohnt sich kalkulieren was bleibt übrig marge", act:{tab:"calc",go:"Zum Rechner"}, body:`
       <p>Der <b>Gebühren-Rechner</b> zeigt vor dem Kauf, was nach Marktplatz-Gebühren übrig bleibt.</p>
       <ul>
         <li>Oben zwischen <b>eBay</b> und <b>Kaufland</b> umschalten (öffnet deinen Standard-Marktplatz).</li>
@@ -1120,7 +1125,7 @@ const GUIDES = [
         <li>Bei <b>Regelbesteuerung</b> ist die USt automatisch berücksichtigt — den USt-Modus (inkl. <b>§25a</b>) wählst du unter dem EK-Feld.</li>
         <li>„Zu Bestand hinzufügen" übernimmt die Werte direkt.</li>
       </ul>` },
-    { t:"USt-Modus je Artikel (inkl. §25a)", ic:"🧾", act:{tab:"inventory"}, go:"Zum Bestand", body:`
+  { id:"ust", t:"USt-Modus je Artikel (inkl. §25a)", kw:"ust umsatzsteuer §25a paragraph 25a differenzbesteuerung mwst vorsteuer steuer modus gebraucht marge regelbesteuert finanzamt", act:{tab:"inventory",go:"Zum Bestand"}, body:`
       <p>Bei <b>Regelbesteuerung</b> wählst du im Bestand pro Artikel die <b>USt-Behandlung</b>:</p>
       <ul>
         <li><b>Rechnung mit USt</b> (Standard) — du hast eine USt-Rechnung, die <b>Vorsteuer</b> wird abgezogen.</li>
@@ -1128,64 +1133,200 @@ const GUIDES = [
         <li><b>Kein Vorsteuerabzug</b> — volle USt auf den Verkauf ohne Vorsteuer (~19 % weniger). Nur, wenn §25a nicht greift.</li>
       </ul>
       <p>Preise gibst du immer <b>brutto</b> ein — die USt rechnet Flipdeck heraus und weist sie beim Verkauf als „ans Finanzamt" aus. Bei <b>Kleinunternehmer/Privat</b> entfällt die ganze USt-Rechnerei.</p>` },
-    { t:"eBay Privat vs. gewerblich", ic:"🏷️", act:{tab:"profil",scat:"marktplaetze"}, go:"Zu Marktplätzen", body:`
-      <p>Je nach Kontotyp stehen unterschiedliche eBay-Kanäle zur Wahl (unter Marktplätze):</p>
+  { id:"ebaypriv", t:"eBay Privat vs. gewerblich", kw:"ebay privat gewerblich kanal gebührenfrei provision kategorie unterschied privatverkäufer", act:{tab:"profil",scat:"marktplaetze",go:"Zu Marktplätzen"}, body:`
+      <p>Je nach Kontotyp stehen unterschiedliche eBay-Kanäle zur Wahl (im Tab <b>Marktplätze</b>):</p>
       <ul>
         <li><b>eBay (gewerblich)</b> — Verkaufsprovision je Kategorie + Transaktionsgebühr.</li>
         <li><b>eBay · Privat</b> — innerdeutsch <b>gebührenfrei</b>, ins Ausland <b>5 %</b> auf (Artikel + Porto).</li>
       </ul>
       <p>Amazon &amp; Etsy sind bewusst noch nicht dabei — dafür ist Flipdeck aktuell nicht ausgelegt.</p>` },
-  ]},
-  { cat:"Kosten &amp; Auswertung", items:[
-    { t:"Fixkosten &amp; Zielmarge", ic:"📐", act:{tab:"fix"}, go:"Zu Fixkosten", body:`
+  { id:"fixkosten", t:"Fixkosten &amp; Zielmarge", kw:"fixkosten zielmarge wiederkehrend abo kosten laufende ausgaben marge ziel vk intervall monatlich zielgewinn", act:{tab:"fix",go:"Zu Fixkosten"}, body:`
       <p>Im <b>Fixkosten</b>-Tab erfasst du wiederkehrende Kosten (Abos, Material …) mit <b>frei wählbarem Intervall</b> (monatlich, jährlich, alle X Tage …) und Startdatum — die nächste Fälligkeit wird berechnet.</p>
       <p>Die <b>Zielmarge</b> (Standard 15 %) ist deine gewünschte Gewinn-Marge je Artikel. Sie bestimmt den vorgeschlagenen <b>Ziel-VK</b> im Bestand — hier im Tab einstellbar.</p>` },
-    { t:"Dashboard, Auswertung &amp; Retourenquote", ic:"📈", act:{tab:"report"}, go:"Zur Auswertung", body:`
+  { id:"auswertung", t:"Dashboard, Auswertung &amp; Retourenquote", kw:"dashboard auswertung report statistik gewinn umsatz retourenquote pakete kennzahlen anpassen karten zahlen übersicht monat jahr", act:{tab:"report",go:"Zur Auswertung"}, body:`
       <p>Die <b>Auswertung</b> fasst einen Zeitraum (Monat/Jahr) zusammen: <b>Gewinn, Umsatz, Ausgaben, Marge</b> und die Aufteilung nach Produkten, Plattformen und Fixkosten.</p>
       <p>Im <b>Dashboard</b> siehst du die Kennzahlen mit Zeitraum-Filter — inkl. der Karte <b>„Pakete"</b> (versendete Pakete + Retourenquote in %). Per <b>„Anpassen"</b> wählst du, welche Karten erscheinen, und sortierst sie per Drag &amp; Drop.</p>` },
-  ]},
-  { cat:"Einrichtung &amp; Daten", items:[
-    { t:"Marktplätze wählen &amp; eigene anlegen", ic:"🛒", act:{tab:"profil",scat:"marktplaetze"}, go:"Zu Marktplätzen", body:`
-      <p>Unter <b>Marktplätze</b> schaltest du ein, welche Marktplätze im Verkauf-Dialog erscheinen, und wählst deine <b>Standard-Verkaufsplattform</b>.</p>
+  { id:"mpwahl", t:"Marktplätze wählen &amp; eigene anlegen", kw:"marktplatz wählen eigenen anlegen plattform hinzufügen standard verkaufsplattform auswahl verkauf dialog vinted kleinanzeigen", act:{tab:"profil",scat:"marktplaetze",go:"Zu Marktplätzen"}, body:`
+      <p>Im Tab <b>Marktplätze</b> → Karte <b>„Verfügbare Marktplätze"</b> schaltest du ein, welche im Verkauf-Dialog erscheinen, und wählst deine <b>Standard-Verkaufsplattform</b>.</p>
       <ul>
         <li>Fehlt einer? <b>„Eigenen Marktplatz anlegen"</b> — läuft ohne Gebühren-Automatik (Auszahlung selbst eintragen).</li>
         <li>Echte Gebühren-Struktur gewünscht? Per <b>Feedback</b> melden — wird ergänzt.</li>
       </ul>` },
-    { t:"Verkäufe per CSV importieren", ic:"⬆️", act:{tab:"profil",scat:"daten"}, go:"Zum Import", body:`
-      <p>Umstieg von eBay/Excel? Unter <b>Daten → Verkäufe importieren (CSV)</b> lädst du deine Verkäufe hoch.</p>
+  { id:"csv", t:"Verkäufe per CSV importieren", kw:"csv import importieren excel umstieg wechsel verkäufe hochladen spalten vorlage alte daten übernehmen migration", act:{tab:"profil",scat:"daten",go:"Zu Daten"}, body:`
+      <p>Umstieg von eBay/Excel? Unter <b>Profil → Daten → Verkäufe importieren (CSV)</b> lädst du deine Verkäufe hoch.</p>
       <ul>
         <li>Am einfachsten mit der <b>Vorlage</b>.</li>
         <li>Flipdeck <b>erkennt die Spalten automatisch</b> (auch fremde Exporte) — du prüfst nur die Vorschau und klickst Import.</li>
         <li>„Auszahlung" = der Betrag, den du <b>tatsächlich erhalten</b> hast (nach Gebühren) — nicht der Brutto-VK.</li>
       </ul>` },
-    { t:"Datensicherheit &amp; Backups", ic:"🛡️", act:{tab:"profil",scat:"daten"}, go:"Zu Daten", body:`
+  { id:"backup", t:"Datensicherheit &amp; Backups", kw:"backup sicherung daten sicher cloud wiederherstellung wiederherstellen restore export datei verloren speichern punkt", act:{tab:"profil",scat:"daten",go:"Zu Daten"}, body:`
       <p>Deine Daten sind <b>automatisch sicher</b>: laufende Cloud-Sicherung, tägliche Backups und Wiederherstellungs-Punkte, auf die du jederzeit zurück kannst.</p>
-      <p>Optional lädst du unter <b>Daten</b> ab und zu ein <b>Backup als Datei</b> herunter (z. B. in einen Cloud-Ordner) — die zusätzliche Kopie in eigener Hand.</p>` },
-  ]},
+      <p>Optional lädst du unter <b>Profil → Daten</b> ab und zu ein <b>Backup als Datei</b> herunter (z. B. in einen Cloud-Ordner) — die zusätzliche Kopie in eigener Hand.</p>` },
+  { id:"ebayconnect", t:"eBay verbinden &amp; Verkäufe automatisch importieren", kw:"ebay verbinden anbindung verknüpfen koppeln automatisch import synchronisieren sync oauth login verkäufe holen einlesen konto anschließen integration", act:{tab:"profil",scat:"marktplaetze",go:"Zu Marktplätzen"}, body:`
+      <p>Im Tab <b>Marktplätze</b> → Karte <b>Marktplatz-Anbindung</b> → bei <b>eBay</b> auf <b>„Verbinden"</b>.</p>
+      <ul>
+        <li>Du meldest dich über den <b>offiziellen eBay-Login (OAuth)</b> an — dein Passwort bleibt bei eBay, Flipdeck sieht es nie.</li>
+        <li>Danach holt Flipdeck deine Verkäufe (Titel, Menge, Preis, Versand, Datum) — per <b>„Verkäufe holen"</b> oder automatisch (siehe Auto-Sync).</li>
+        <li>Gebühren werden geschätzt (über den Gebühren-Rechner), der Bestand per EAN/Name zugeordnet und abgebucht.</li>
+      </ul>
+      <p><b>Schon mal verbunden, aber Tracking-Rückmeldung geht nicht?</b> Dann einmal <b>Trennen → neu Verbinden</b> (einmaliger Berechtigungs-Wechsel).</p>` },
+  { id:"kauflandconnect", t:"Kaufland verbinden", kw:"kaufland verbinden anbindung client key secret schlüssel api seller portal konto anschließen", act:{tab:"profil",scat:"marktplaetze",go:"Zu Marktplätzen"}, body:`
+      <p>Im Tab <b>Marktplätze</b> → bei <b>Kaufland</b> auf <b>„Verbinden"</b> → trag deinen <b>Client-Key</b> + <b>Secret-Key</b> aus dem <b>Kaufland-Seller-Portal</b> ein.</p>
+      <ul>
+        <li>Dein <b>Shop muss freigeschaltet</b> sein — ist das Onboarding noch nicht durch, lehnt Kaufland die Verbindung ab (Fehler 403).</li>
+        <li>Danach laufen Import &amp; Auto-Sync genauso wie bei eBay.</li>
+      </ul>` },
+  { id:"dhl", t:"DHL-Versandlabel aus einem Verkauf erstellen", kw:"dhl label versandlabel paket versenden drucken sendung verschicken etikett porto adresse paketschein versand gkp ekp", act:{tab:"profil",scat:"versand",go:"Zu Versand"}, body:`
+      <p>Zuerst einmalig verbinden: <b>Profil → Versand → DHL „Verbinden"</b> (dein DHL-Geschäftskunden-Login GKP + EKP-Nummer; die App-Schlüssel liegen sicher serverseitig).</p>
+      <p>Danach erstellst du Labels direkt aus einem Verkauf:</p>
+      <ul>
+        <li>Verkauf öffnen → <b>„DHL-Label erstellen"</b>.</li>
+        <li>Bei eBay-Verkäufen wird die <b>Empfängeradresse automatisch aus der Bestellung</b> übernommen.</li>
+        <li>Du bekommst das <b>Label als PDF</b> zum Drucken, die Sendungsnummer wird am Verkauf gespeichert.</li>
+      </ul>` },
+  { id:"autosync", t:"Automatischer Verkaufs-Import (Auto-Sync)", kw:"auto sync automatisch import neue verkäufe von selbst polling intervall 15 minuten echtzeit modus einstellen review manuell", act:{tab:"profil",scat:"marktplaetze",go:"Zu Marktplätzen"}, body:`
+      <p>In der eBay- bzw. Kaufland-Karte (Tab <b>Marktplätze</b>, wenn verbunden) stellst du den Modus ein:</p>
+      <ul>
+        <li><b>Automatisch</b> — neue Verkäufe werden still importiert: beim Öffnen der App und alle 15 Minuten (<b>solange die App offen ist</b>).</li>
+        <li><b>Vorschau</b> — bei neuen Verkäufen erscheint ein Import-Dialog zum Prüfen.</li>
+        <li><b>Manuell</b> — nur per Knopf „Verkäufe holen".</li>
+      </ul>
+      <p>Echte Echtzeit-Benachrichtigung auch bei geschlossener App gibt's (noch) nicht — das bräuchte einen Server-Dienst.</p>` },
+  { id:"tracking", t:"Tracking an eBay melden", kw:"tracking sendungsnummer ebay melden versandt markieren verkäuferstandard verspätet hochladen rückmeldung fulfillment", act:{tab:"tracker",go:"Zu Verkäufe"}, body:`
+      <p>Nach dem Erstellen eines <b>DHL-Labels</b> meldet Flipdeck die Sendung <b>automatisch als versandt an eBay</b> (mit Sendungsnummer) — das schützt vor „Tracking zu spät"-Verstößen.</p>
+      <ul>
+        <li>Manuell geht's auch: Verkauf öffnen → <b>„Tracking an eBay melden"</b>.</li>
+        <li><b>Geht nicht / Fehler?</b> Dann eBay einmal <b>neu verbinden</b> (Trennen → Verbinden) — die Schreib-Berechtigung kam per Update dazu.</li>
+      </ul>` },
+  { id:"oversell", t:"Bestand wird beim Import nicht abgezogen (Overselling)", kw:"bestand abzug lager menge overselling nicht abgezogen bleibt übrig match ean sku zuordnen zuordnung erkennt nicht doppelt verkauft artikel verknüpfen", act:{tab:"inventory",go:"Zum Bestand"}, body:`
+      <p>Beim Import wird der <b>zugeordnete Bestandsartikel abgebucht</b>. Die Zuordnung läuft über <b>EAN = SKU</b> deines Inserats oder einen <b>exakt gleichen Namen</b>.</p>
+      <ul>
+        <li>Trägt dein Inserat die <b>EAN als SKU</b>, klappt's automatisch.</li>
+        <li>Wird ein Artikel <b>nicht erkannt</b>, zeigt der Import-Dialog das an — du <b>ordnest ihn per Dropdown manuell zu</b>. Das wird als <b>Alias gelernt</b>, künftig passt es automatisch (auch im Auto-Sync).</li>
+        <li>Pro Import-Zeile siehst du, ob &amp; was vom Bestand abgezogen wird — so verkaufst du nichts doppelt.</li>
+      </ul>` },
+  { id:"settings", t:"Wo finde ich die Einstellungen?", kw:"einstellungen settings optionen wo finde menü profil geschäft marktplätze versand ansicht daten tab reiter konfiguration", act:{tab:"profil",go:"Zu den Einstellungen"}, body:`
+      <p>Oben rechts auf dein <b>Profilbild</b> → <b>Einstellungen</b>. Sie sind in Tabs gegliedert:</p>
+      <ul>
+        <li><b>Profil</b> — Name, Bild, Passwort, Hell/Dunkel &amp; Sprache, Desktop-App.</li>
+        <li><b>Geschäft</b> — Steuer &amp; Verkauf, Steuer-Grenzen, Einkaufsplattformen, Zahlungsmethoden.</li>
+        <li><b>Marktplätze</b> — eBay/Kaufland verbinden + verfügbare Marktplätze.</li>
+        <li><b>Versand</b> — DHL-Anbindung + Versandkosten-Vorlagen.</li>
+        <li><b>Ansicht</b> — Dashboard-Karten + Features/Workflow.</li>
+        <li><b>Daten</b> — Backup, CSV-Import, App installieren.</li>
+      </ul>` },
+  { id:"darstellung", t:"Hell-/Dunkel-Modus &amp; Sprache", kw:"hell dunkel modus theme dark light darkmode dunkelmodus hellmodus nachtmodus darkmodus dunkelmhodus sprache deutsch englisch darstellung design aussehen umstellen leistungsmodus", act:{tab:"profil",scat:"profil",go:"Zu Profil"}, body:`
+      <p>Unter <b>Profil → Profil → Darstellung</b> stellst du ein:</p>
+      <ul>
+        <li><b>Erscheinungsbild</b> — Dunkel oder Hell.</li>
+        <li><b>Sprache</b> — Deutsch oder English.</li>
+        <li><b>Leistungsmodus</b> — schaltet Weichzeichner-Effekte ab (bei Ruckeln/älteren Geräten).</li>
+      </ul>` },
+  { id:"versandkosten", t:"Versandkosten-Vorlagen", kw:"versandkosten vorlagen porto standard preset maxibrief päckchen paket betrag hinterlegen versand euro", act:{tab:"profil",scat:"versand",go:"Zu Versand"}, body:`
+      <p>Unter <b>Profil → Versand → Versandkosten-Vorlagen</b> legst du häufige Portokosten fest (z. B. Maxibrief, Päckchen).</p>
+      <p>Die als <b>Standard</b> markierte ist in Gebühren-Rechner, Bestand &amp; Verkauf vorausgewählt — im Feld kannst du trotzdem jederzeit einen anderen Wert eintippen.</p>` },
 ];
-let _guidesOpen = new Set();
-function renderGuides(){
-  const box=$("#guides-list"); if(!box) return;
-  box.innerHTML = GUIDES.map(cat=>`
-    <div class="mb-6">
-      <p class="label mb-2.5" style="letter-spacing:.08em">${cat.cat}</p>
-      <div class="flex flex-col gap-2.5">
-        ${cat.items.map((g,i)=>{ const id=cat.cat.replace(/[^a-zA-Z]/g,"")+"-"+i, open=_guidesOpen.has(id);
-          return `<div class="cell" style="overflow:hidden;padding:0">
-            <button type="button" class="guide-head" data-id="${id}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:15px 16px;background:none;border:0;cursor:pointer">
-              <span style="flex:0 0 auto;font-size:19px;line-height:1">${g.ic}</span>
-              <span class="flex-1 min-w-0"><span class="font-semibold text-[15px]">${g.t}</span></span>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;transition:transform .2s;transform:rotate(${open?90:0}deg)"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-            <div class="guide-body ${open?"":"hidden"}" style="padding:0 16px 16px">
-              <div class="guide-content" style="color:var(--sub);font-size:13.5px;line-height:1.65">${g.body}</div>
-              <button type="button" class="btn-accent guide-go" data-tab="${g.act.tab}" data-scat="${g.act.scat||""}" style="margin-top:12px;display:inline-flex;align-items:center;gap:7px;width:auto;padding:9px 15px">${g.go} →</button>
-            </div>
-          </div>`; }).join("")}
-      </div>
-    </div>`).join("");
-  $$("#guides-list .guide-head").forEach(b=>b.addEventListener("click",()=>{ const id=b.dataset.id; if(_guidesOpen.has(id)) _guidesOpen.delete(id); else _guidesOpen.add(id); renderGuides(); }));
-  $$("#guides-list .guide-go").forEach(b=>b.addEventListener("click",()=>{ const tab=b.dataset.tab, scat=b.dataset.scat; setTab(tab); if(scat) setTimeout(()=>setSettingsCat(scat),50); window.scrollTo({top:0,behavior:"smooth"}); }));
+
+/* ---- Suchmaschine: Normalisierung, Synonyme, Tippfehler-Toleranz ---- */
+const HELP_STOP = new Set("wie was wo wann warum welche welcher der die das ein eine einen und oder ist sind ich mein meine mir mich im in bei zu zum zur auf für von mit kann man wird werden geht gibt es ein nen den dem".split(" "));
+const HELP_SYN = {
+  "stornieren":["storno","abbruch","abgebrochen","cancel","annulliert"],
+  "löschen":["löschen","entfernen","weg","raus","gelöscht"],
+  "retoure":["rückgabe","zurück","zurückgeschickt","reklamation","rücksendung","return","umtausch"],
+  "verbinden":["anbindung","verknüpfen","koppeln","connect","anschließen","einrichten","verbindung","integration"],
+  "label":["etikett","versandschein","versandlabel","paketschein","paketmarke"],
+  "versenden":["versand","verschicken","schicken","porto","paket"],
+  "gebühren":["gebühr","provision","fee","fees","kosten"],
+  "verkauf":["verkaufen","verkauft","verkäufe","sale"],
+  "bestand":["lager","inventar","inventory","warenbestand","ware"],
+  "steuer":["steuern","ust","umsatzsteuer","mwst","finanzamt","tax"],
+  "backup":["sicherung","sichern","wiederherstellen","restore","export"],
+  "import":["importieren","csv","hochladen","einlesen","umstieg","migration"],
+  "scannen":["scanner","barcode","scan","kamera","ean"],
+  "modus":["dunkel","hell","dark","light","theme","darstellung","design"],
+  "einstellungen":["einstellung","settings","optionen","konfiguration"],
+  "gewinn":["profit","verdienst","marge","rendite"],
+  "ebay":["ebay"],"kaufland":["kaufland"],"dhl":["dhl"],
+};
+function helpStrip(s){ return String(s||"").replace(/<[^>]+>/g," ").replace(/&[a-z]+;/g," "); }
+function helpNorm(s){ return String(s||"").toLowerCase().replace(/ß/g,"ss").replace(/[^0-9a-zäöü]+/g," ").replace(/\s+/g," ").trim(); }
+function helpTok(s){ return helpNorm(s).split(" ").filter(w=>w.length>=2 && !HELP_STOP.has(w)); }
+function helpLev(a,b){ // kleine Levenshtein-Distanz (für ≤2 Tippfehler)
+  if(Math.abs(a.length-b.length)>2) return 9;
+  const m=a.length,n=b.length,d=[]; for(let i=0;i<=m;i++) d[i]=[i]; for(let j=0;j<=n;j++) d[0][j]=j;
+  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++){ const c=a[i-1]===b[j-1]?0:1; d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c); }
+  return d[m][n];
+}
+// Index pro Eintrag aufbauen: Token -> Gewicht (Titel 3, Keywords 2, Body 1)
+HELP_KB.forEach(e=>{ const m={}; const add=(txt,w)=>helpTok(txt).forEach(t=>{ if(!m[t]||m[t]<w) m[t]=w; });
+  add(e.t,3); add(e.kw,2); add(helpStrip(e.body),1); e._idx=m; });
+// Varianten eines Suchworts (Wort + Synonyme), getrennt pro Wort gewertet -> keine Summen-Inflation
+function helpVariants(t){ const set=new Set([t]);
+  (HELP_SYN[t]||[]).forEach(s=>set.add(s));
+  for(const k in HELP_SYN){ if(k===t||HELP_SYN[k].indexOf(t)>=0){ set.add(k); HELP_SYN[k].forEach(s=>set.add(s)); } }
+  return [...set];
+}
+// Bester Treffer dieses einen Suchworts im Eintrag (exakt > Teilwort > Tippfehler)
+function helpTokenScore(entry, variants){ let best=0;
+  variants.forEach(qt=>{ for(const et in entry._idx){ const w=entry._idx[et];
+    if(et===qt){ if(w*2.5>best) best=w*2.5; }
+    else if(et.length>=4 && qt.length>=4 && (et.indexOf(qt)>=0||qt.indexOf(et)>=0)){ if(w>best) best=w; }
+    else if(qt.length>=5 && et.length>=5 && helpLev(et,qt)<=1){ if(w*0.8>best) best=w*0.8; }
+  } });
+  return best;
+}
+function helpSearch(q){ const base=helpTok(q); if(!base.length) return [];
+  const groups=base.map(helpVariants);
+  return HELP_KB.map(e=>({e,score:groups.reduce((s,g)=>s+helpTokenScore(e,g),0)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score);
+}
+const HELP_STRONG=5.0, HELP_WEAK=2.0;
+
+/* ---- Chat-UI ---- */
+let _helpMsgs=[], _helpBound=false;
+const HELP_SUGGEST=["eBay verbinden","DHL-Label erstellen","Verkauf stornieren","Was heißt Kleinunternehmer?","Bestand wird nicht abgezogen","Backup machen"];
+function helpJumpBtn(a){ if(!a||!a.tab) return "";
+  return `<button type="button" class="btn-accent help-jump" data-tab="${attrEsc(a.tab)}" data-scat="${attrEsc(a.scat||"")}" style="margin-top:12px;display:inline-flex;align-items:center;gap:7px;width:auto;padding:9px 15px;font-size:13.5px">${escapeHtml(a.go||"Zum Feature")} →</button>`; }
+function helpCard(e){ return `<div class="help-ans-t">${e.t}</div><div class="help-ans-body">${e.body}</div>${helpJumpBtn(e.act)}`; }
+function helpChips(entries){ if(!entries||!entries.length) return "";
+  return `<div class="help-chips">${entries.map(e=>`<button type="button" class="help-chip" data-help-id="${e.id}">${e.t}</button>`).join("")}</div>`; }
+function helpAnswer(q){
+  q=String(q||"").trim(); if(!q) return;
+  _helpMsgs.push({role:"user",html:escapeHtml(q)});
+  const res=helpSearch(q), top=res[0];
+  if(!top || top.score<HELP_WEAK){
+    const alts=res.slice(0,3).map(r=>r.e);
+    let html=`<p>Dazu hab ich leider keine fertige Antwort — ich kenne nur Flipdeck-Themen. 🤔</p>`;
+    if(alts.length) html+=`<p class="c-sub" style="margin:8px 0 2px">Meintest du vielleicht:</p>`+helpChips(alts);
+    html+=`<p class="c-sub" style="margin-top:10px;font-size:12.5px">Fehlt dir was? Schreib's uns per <b>Feedback</b> — wir ergänzen es.</p>`;
+    _helpMsgs.push({role:"bot",html});
+  } else if(top.score<HELP_STRONG){
+    _helpMsgs.push({role:"bot",html:`<p class="c-sub" style="margin-bottom:8px">Ich glaube, du meinst:</p>`+helpCard(top.e)+ (res[1]?`<p class="c-sub" style="margin:12px 0 2px;font-size:12.5px">Oder:</p>`+helpChips(res.slice(1,3).map(r=>r.e)):"")});
+  } else {
+    _helpMsgs.push({role:"bot",html:helpCard(top.e)+(res[1]&&res[1].score>HELP_WEAK?`<p class="c-sub" style="margin:12px 0 2px;font-size:12.5px">Passt nicht? Vielleicht:</p>`+helpChips(res.slice(1,3).map(r=>r.e)):"")});
+  }
+  renderHelpChat(true);
+}
+function helpAskId(id){ const e=HELP_KB.find(x=>x.id===id); if(!e) return;
+  _helpMsgs.push({role:"user",html:escapeHtml(e.t.replace(/&amp;/g,"&"))});
+  _helpMsgs.push({role:"bot",html:helpCard(e)});
+  renderHelpChat(true);
+}
+function renderHelpChat(scroll){
+  const box=$("#help-msgs"); if(!box) return;
+  if(!_helpMsgs.length){
+    _helpMsgs.push({role:"bot",html:`<p>Hey! 👋 Ich bin der Flipdeck-Helfer. Stell mir eine Frage — ich zeig dir direkt, wie's geht, und bring dich mit einem Klick zum richtigen Feature.</p><p class="c-sub" style="margin:8px 0 2px">Zum Beispiel:</p>`+`<div class="help-chips">${HELP_SUGGEST.map(s=>`<button type="button" class="help-chip help-ask" data-q="${attrEsc(s)}">${escapeHtml(s)}</button>`).join("")}</div>`});
+  }
+  box.innerHTML=_helpMsgs.map(m=>`<div class="help-bubble ${m.role}">${m.html}</div>`).join("");
+  if(!_helpBound){ _helpBound=true;
+    // Delegation: Chips, Jump-Buttons, Vorschläge
+    box.addEventListener("click",ev=>{
+      const chip=ev.target.closest(".help-chip"); const jump=ev.target.closest(".help-jump");
+      if(jump){ const tab=jump.dataset.tab, scat=jump.dataset.scat; setTab(tab); if(scat) setTimeout(()=>setSettingsCat(scat),60); window.scrollTo({top:0,behavior:"smooth"}); return; }
+      if(chip){ if(chip.dataset.helpId) helpAskId(chip.dataset.helpId); else if(chip.dataset.q) helpAnswer(chip.dataset.q); }
+    });
+    const form=$("#help-form"); if(form) form.addEventListener("submit",ev=>{ ev.preventDefault(); const inp=$("#help-q"); const v=inp.value; inp.value=""; helpAnswer(v); });
+  }
+  if(scroll) box.scrollTop=box.scrollHeight;
 }
 
 /* ===== 6 · FILTER (geteilt zwischen Dashboard & Tracker) ===== */
