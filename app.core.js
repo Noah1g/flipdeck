@@ -816,6 +816,7 @@ async function enterApp(){
   initHistory();               // Undo/Redo-Ausgangspunkt setzen
   ebayInit().catch(()=>{});     // eBay-Karte verdrahten + Rückkehr von der Zustimmung behandeln (fire-and-forget)
   kauflandInit().catch(()=>{}); // Kaufland-Karte verdrahten + Status laden (fire-and-forget)
+  dhlInit().catch(()=>{});      // DHL-Karte verdrahten + Status laden (fire-and-forget)
   if((!taxCfg || !taxCfg.onboarded) && Store.get(uKey("onboarded"))!=="1") setTimeout(openAccountSetup, 300); else startTourIfNew();   // Ersteinrichtung nur beim allerersten Login dieses KONTOS (kontoweit, nicht pro Gerät); sonst ggf. Erst-Login-Tour
 }
 function hideSplash(){ const s=$("#boot-splash"); if(s) s.classList.add("hidden"); }
@@ -1807,6 +1808,7 @@ function openFlipDetail(id){ const f=flips.find(x=>x.id===id); if(!f) return;
       ${ (acctType==="privat" && !f.returned) ? "" : `<button id="fd-return" class="btn-ghost" style="display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;${f.returned?'':'color:#f5a524'}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10H9"/></svg>${f.returned?'Retoure rückg.':'Kundenretoure'}</button>` }
       ${ f.returned ? "" : `<button id="fd-partial" class="btn-ghost" style="display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;grid-column:1 / -1;${num(f.refund)>0?'color:#f5a524':''}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>${num(f.refund)>0?`Teilerstattung ${eur(num(f.refund))} ändern`:'Teilerstattung'}</button>` }
     </div>
+    ${ (_dhlConnected && !f.returned) ? `<button id="fd-dhl" class="btn-ghost" style="display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;width:100%;margin-bottom:8px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17.5" cy="18" r="1.6"/></svg>DHL-Label erstellen</button>` : "" }
     <p class="c-sub text-[11px] leading-relaxed mb-3">„In Bestand"/„Neuer Verkauf" übernehmen Bild, Name, EAN, EK &amp; Versand. Kategorie, Menge, Preis &amp; Datum bitte prüfen.</p>
     <button id="fd-close" class="btn-ghost w-full">Schließen</button>
   </div></div>`;
@@ -1817,6 +1819,7 @@ function openFlipDetail(id){ const f=flips.find(x=>x.id===id); if(!f) return;
   $("#fd-share").addEventListener("click",()=> exportSaleImage(f));
   if($("#fd-return")) $("#fd-return").addEventListener("click",()=>{ if(f.returned){ undoCustomerReturn(f.id); } else { $("#modal-root").innerHTML=""; openCustomerReturn(f.id); } });
   if($("#fd-partial")) $("#fd-partial").addEventListener("click",()=>{ $("#modal-root").innerHTML=""; openPartialRefund(f.id); });
+  if($("#fd-dhl")) $("#fd-dhl").addEventListener("click",()=>{ dhlLabelModal(f); });
 }
 /* ===== Teilerstattung: Verkauf bleibt gültig, Umsatz & Gewinn sinken um den erstatteten Betrag ===== */
 function openPartialRefund(id){ const f=flips.find(x=>x.id===id); if(!f) return; const cur=num(f.refund||0);
@@ -5425,6 +5428,243 @@ async function kauflandInit(){
   await kauflandLoadCfg();
   await kauflandRefreshStatus();
   if(_kaufConnected && (_kaufCfg.mode||"review")!=="manual"){ kauflandScheduleAuto(); kauflandAutoRun(); }
+}
+
+/* =====================================================================
+   DHL-Anbindung (DHL Paket DE Versenden API v2) — Versandlabels erstellen
+   Verbinden per Schluessel-Formular (App-Key/-Secret + GKP-Benutzer/-Passwort
+   + Abrechnungsnummer + Absender). Alles serverseitig (/api/dhl?action=...),
+   Secrets nie im Browser. Sandbox/Produktiv umschaltbar (erst testen, dann live).
+   ===================================================================== */
+let _dhlConnected = false, _dhlBusy = false, _dhlEnv = "sandbox";
+
+async function dhlApi(path, opts){
+  const jwt = await ebayJWT(); if(!jwt) throw new Error("not_authenticated");
+  const parts = String(path).split("?");
+  const url = "/api/dhl?action="+encodeURIComponent(parts[0]) + (parts[1] ? ("&"+parts[1]) : "");
+  const res = await fetch(url, Object.assign({ headers:{ Authorization:"Bearer "+jwt } }, opts||{}));
+  let body={}; try{ body=await res.json(); }catch(e){}
+  return { ok:res.ok, status:res.status, body };
+}
+async function dhlRefreshStatus(){
+  const btn=$("#intg-dhl"); if(!btn) return;
+  let st=null;
+  try{ const r=await dhlApi("status"); if(r.body && typeof r.body==="object") st=r.body; }
+  catch(e){ return; }
+  if(!st) return;
+  if(st.connected){ _dhlConnected=true; _dhlEnv=st.env||"sandbox"; dhlSetRow("connected", st); }
+  else { _dhlConnected=false; dhlSetRow("ready"); }
+}
+function dhlSetRow(state, info){
+  const btn=$("#intg-dhl"); if(!btn) return;
+  const row=btn.closest(".intg-row"); if(!row) return;
+  const statusEl=row.querySelector(".intg-status");
+  const descEl=row.querySelector(".intg-desc");
+  let dis=row.querySelector(".dhl-disc");
+  if(state==="connected"){
+    const prod = info && info.env==="production";
+    btn.disabled=false; btn.textContent="Label erstellen"; btn.classList.remove("btn-ghost"); btn.classList.add("btn-accent");
+    if(statusEl){ statusEl.textContent = prod ? "Verbunden" : "Sandbox"; statusEl.className="intg-status"; statusEl.style.color = prod ? "var(--accent)" : "#f5a524"; }
+    if(descEl) descEl.textContent = (info && info.sender_name) ? ("Absender: "+info.sender_name+(prod?"":" · Testmodus")) : (prod?"Verbunden":"Testmodus (Sandbox)");
+    if(!dis){ dis=document.createElement("button"); dis.type="button"; dis.className="dhl-disc"; dis.textContent="Trennen";
+      dis.style.cssText="flex:0 0 auto;background:none;border:none;color:var(--sub);font-size:12px;cursor:pointer;text-decoration:underline;padding:0 6px";
+      dis.addEventListener("click", dhlDisconnect); btn.parentNode.insertBefore(dis, btn); }
+    dis.style.display="";
+  } else {
+    btn.disabled=false; btn.textContent="Verbinden"; btn.classList.add("btn-ghost"); btn.classList.remove("btn-accent");
+    if(statusEl){ statusEl.textContent="Bereit"; statusEl.className="intg-status next"; statusEl.style.color=""; }
+    if(descEl) descEl.textContent="Versand-Label aus einem Verkauf erstellen";
+    if(dis) dis.style.display="none";
+  }
+}
+function dhlBtnClick(){ if(_dhlBusy) return; if(_dhlConnected) dhlLabelModal(null); else dhlConnect(); }
+async function dhlDisconnect(){
+  if(!window.confirm("DHL-Verbindung trennen? Bereits erstellte Labels/Tracking bleiben an den Verkäufen erhalten.")) return;
+  try{ await dhlApi("disconnect", { method:"POST" }); }catch(e){}
+  _dhlConnected=false; dhlSetRow("ready"); showToast("DHL getrennt");
+}
+function dhlConnect(){
+  if(_dhlBusy) return;
+  const ic="width:100%;height:40px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--cell);color:inherit;font-size:14px;font-family:inherit;box-sizing:border-box";
+  const lf=[["A4","A4 (Normalpapier)"],["910-300-700","Label 105×208 (A5-Bogen)"],["910-300-300","Label 105×148 (A5-Bogen)"],["910-300-610","Thermo-Rolle 103×199"],["910-300-410","Thermo-Rolle 103×150"]];
+  $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal" style="max-width:500px;max-height:92vh;overflow:auto">
+    <div class="flex items-start justify-between gap-3 mb-1"><div><p class="font-bold text-[18px]">DHL verbinden</p>
+      <p class="c-sub text-[12.5px] mt-0.5">Zugangsdaten aus dem DHL-Entwicklerportal (developer.dhl.com) + deinem Geschäftskundenportal (GKP). Werden sicher serverseitig gespeichert — nie im Browser.</p></div>
+      <button id="dh-x" class="iconbtn" title="Schließen" aria-label="Schließen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+
+    <p class="label mb-1 mt-3">Umgebung</p>
+    <select id="dh-env" style="${ic};cursor:pointer">
+      <option value="sandbox" selected>Sandbox (Test — kostenlos, keine echten Labels)</option>
+      <option value="production">Produktiv (echte, kostenpflichtige Labels)</option>
+    </select>
+    <p class="c-sub text-[11px] leading-relaxed" style="margin-top:6px">Tipp: zuerst in der <b>Sandbox</b> testen. DHL-Sandbox-Zugang: Benutzer <code>user-valid</code>, Passwort <code>SandboxPasswort2023!</code>, Abrechnungsnummer <code>33333333330102</code>.</p>
+
+    <p class="label mb-1 mt-3">API-Key (Client-ID der App)</p>
+    <input id="dh-key" type="text" autocomplete="off" spellcheck="false" style="${ic}">
+    <p class="label mb-1 mt-3">API-Secret (Client-Secret der App)</p>
+    <input id="dh-secret" type="password" autocomplete="off" spellcheck="false" style="${ic}">
+    <p class="label mb-1 mt-3">GKP-Benutzername</p>
+    <input id="dh-user" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nur Kleinbuchstaben" style="${ic}">
+    <p class="label mb-1 mt-3">GKP-Passwort</p>
+    <input id="dh-pass" type="password" autocomplete="off" spellcheck="false" style="${ic}">
+    <p class="label mb-1 mt-3">Abrechnungsnummer <span class="c-sub">(14-stellig)</span></p>
+    <input id="dh-bill" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="EKP (10) + Verfahren (2) + Teilnahme (2)" style="${ic}">
+    <p class="label mb-1 mt-3">Label-Format</p>
+    <select id="dh-fmt" style="${ic};cursor:pointer">${lf.map(o=>`<option value="${o[0]}"${o[0]==="A4"?" selected":""}>${o[1]}</option>`).join("")}</select>
+
+    <div style="height:1px;background:var(--line);margin:16px 0 12px"></div>
+    <p class="font-semibold text-[13.5px] mb-1">Absender (steht auf jedem Label)</p>
+    <p class="label mb-1 mt-2">Name / Firma</p>
+    <input id="dh-sname" type="text" autocomplete="off" style="${ic}">
+    <p class="label mb-1 mt-3">Straße &amp; Hausnummer</p>
+    <input id="dh-sstreet" type="text" autocomplete="off" placeholder="z. B. Musterstraße 12" style="${ic}">
+    <div class="grid grid-cols-3 gap-2 mt-3">
+      <div style="grid-column:span 1"><p class="label mb-1">PLZ</p><input id="dh-szip" type="text" inputmode="numeric" autocomplete="off" style="${ic}"></div>
+      <div style="grid-column:span 2"><p class="label mb-1">Ort</p><input id="dh-scity" type="text" autocomplete="off" style="${ic}"></div>
+    </div>
+    <p class="label mb-1 mt-3">E-Mail <span class="c-sub">(optional)</span></p>
+    <input id="dh-smail" type="email" autocomplete="off" spellcheck="false" style="${ic}">
+
+    <p id="dh-err" class="text-[12px]" style="color:var(--danger);min-height:15px;margin-top:10px"></p>
+    <div class="grid grid-cols-2 gap-3 mt-2"><button id="dh-cancel" class="btn-ghost">Abbrechen</button><button id="dh-do" class="btn-accent">Verbinden</button></div>
+  </div></div>`;
+  const close=()=>{ $("#modal-root").innerHTML=""; };
+  $("#dh-x").addEventListener("click",close); $("#dh-cancel").addEventListener("click",close);
+  $("#dh-do").addEventListener("click", async ()=>{
+    const err=$("#dh-err");
+    const payload={
+      env: $("#dh-env").value,
+      api_key: $("#dh-key").value.trim(),
+      api_secret: $("#dh-secret").value.trim(),
+      gkp_user: $("#dh-user").value.trim(),
+      gkp_password: $("#dh-pass").value,
+      billing_number: $("#dh-bill").value.replace(/\s/g,""),
+      print_format: $("#dh-fmt").value,
+      sender: {
+        name1: $("#dh-sname").value.trim(),
+        addressStreet: $("#dh-sstreet").value.trim(),
+        postalCode: $("#dh-szip").value.trim(),
+        city: $("#dh-scity").value.trim(),
+        email: $("#dh-smail").value.trim() || null,
+      },
+    };
+    if(!payload.api_key||!payload.api_secret||!payload.gkp_user||!payload.gkp_password){ err.textContent="Bitte API-Key, API-Secret, GKP-Benutzer und -Passwort ausfüllen."; return; }
+    if(!/^\w{14}$/.test(payload.billing_number)){ err.textContent="Abrechnungsnummer muss genau 14 Zeichen haben (EKP10 + Verfahren2 + Teilnahme2)."; return; }
+    if(!payload.sender.name1||!payload.sender.addressStreet||!payload.sender.postalCode||!payload.sender.city){ err.textContent="Bitte die Absenderadresse vollständig ausfüllen."; return; }
+    const doBtn=$("#dh-do"); doBtn.disabled=true; doBtn.textContent="Prüfe …"; err.textContent="";
+    let r; try{ r=await dhlApi("connect", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(payload) }); }
+    catch(e){ doBtn.disabled=false; doBtn.textContent="Verbinden"; err.textContent=(e&&e.message==="not_authenticated")?"Bitte zuerst in Flipdeck einloggen.":"Keine Verbindung zum Server."; return; }
+    if(r.ok && r.body && r.body.connected){ close(); _dhlConnected=true; _dhlEnv=r.body.env||"sandbox"; showToast("✓ DHL verbunden"+(r.body.env==="production"?"":" (Sandbox)")); await dhlRefreshStatus(); return; }
+    doBtn.disabled=false; doBtn.textContent="Verbinden";
+    const b=r.body||{};
+    const d = b.detail ? (" · "+String(b.detail).replace(/\s+/g," ").trim().slice(0,160)) : "";
+    err.textContent =
+        b.error==="missing_fields" ? "Bitte alle Pflichtfelder ausfüllen."
+      : b.error==="bad_billing_number" ? "Abrechnungsnummer ungültig (genau 14 Zeichen)."
+      : b.error==="bad_sender" ? "Absenderadresse unvollständig."
+      : b.error==="auth_failed" ? ("Zugangsdaten abgelehnt — API-Key/Secret oder GKP-Benutzer/Passwort stimmen nicht."+d)
+      : b.error==="token_failed" ? ("DHL-Login fehlgeschlagen (HTTP "+(b.status||"?")+")"+d)
+      : b.error==="dhl_unreachable" ? ("DHL nicht erreichbar"+d)
+      : b.error==="save_failed" ? ("Speichern fehlgeschlagen — ist die Tabelle dhl_tokens in Supabase angelegt?"+d)
+      : b.error==="not_authenticated" ? "Bitte zuerst in Flipdeck einloggen."
+      : ("Unerwarteter Fehler — HTTP "+(r.status||"?")+(b.error?(" / "+b.error):"")+d);
+  });
+  setTimeout(()=>{ const el=$("#dh-key"); if(el) el.focus(); }, 50);
+}
+/* Label-Erstellung. flip optional: prefill Referenz; nach Erfolg Tracking an den Verkauf. */
+function dhlLabelModal(flip){
+  if(_dhlBusy) return;
+  if(!_dhlConnected){ dhlConnect(); return; }
+  const ic="width:100%;height:40px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--cell);color:inherit;font-size:14px;font-family:inherit;box-sizing:border-box";
+  const sandbox = _dhlEnv!=="production";
+  const refPrefill = flip ? String(flip.ebayOrderId||flip.kauflandOrderId||"").trim() : "";
+  $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal" style="max-width:480px;max-height:92vh;overflow:auto">
+    <div class="flex items-start justify-between gap-3 mb-1"><div><p class="font-bold text-[18px]">DHL-Versandlabel</p>
+      <p class="c-sub text-[12.5px] mt-0.5">${flip?("Für: "+escapeHtml(flip.name)):"Empfängeradresse eingeben"} · Produkt DHL Paket (national).${sandbox?' <b style="color:#f5a524">Testmodus – kein echtes Label.</b>':''}</p></div>
+      <button id="dl-x" class="iconbtn" title="Schließen" aria-label="Schließen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <p class="label mb-1 mt-3">Empfänger-Name</p>
+    <input id="dl-name" type="text" autocomplete="off" style="${ic}">
+    <p class="label mb-1 mt-3">Straße &amp; Hausnummer</p>
+    <input id="dl-street" type="text" autocomplete="off" placeholder="z. B. Kurt-Schumacher-Str. 20" style="${ic}">
+    <div class="grid grid-cols-3 gap-2 mt-3">
+      <div style="grid-column:span 1"><p class="label mb-1">PLZ</p><input id="dl-zip" type="text" inputmode="numeric" autocomplete="off" style="${ic}"></div>
+      <div style="grid-column:span 2"><p class="label mb-1">Ort</p><input id="dl-city" type="text" autocomplete="off" style="${ic}"></div>
+    </div>
+    <p class="label mb-1 mt-3">E-Mail <span class="c-sub">(optional — DHL-Benachrichtigung)</span></p>
+    <input id="dl-mail" type="email" autocomplete="off" spellcheck="false" style="${ic}">
+    <div class="grid grid-cols-2 gap-2 mt-3">
+      <div><p class="label mb-1">Gewicht (g)</p><input id="dl-weight" type="text" inputmode="numeric" autocomplete="off" value="1000" style="${ic}"></div>
+      <div><p class="label mb-1">Referenz <span class="c-sub">(opt.)</span></p><input id="dl-ref" type="text" autocomplete="off" value="${attrEsc(refPrefill)}" style="${ic}"></div>
+    </div>
+    <p id="dl-err" class="text-[12px]" style="color:var(--danger);min-height:15px;margin-top:10px"></p>
+    <div id="dl-result"></div>
+    <div class="grid grid-cols-2 gap-3 mt-2"><button id="dl-check" class="btn-ghost">Prüfen (Test)</button><button id="dl-do" class="btn-accent">Label erstellen</button></div>
+  </div></div>`;
+  const close=()=>{ $("#modal-root").innerHTML=""; };
+  $("#dl-x").addEventListener("click",close);
+  if(flip && flip.name && !$("#dl-name").value){ /* Empfängername NICHT = Artikelname; leer lassen */ }
+  const gather=()=>({
+    recipient:{
+      name1: $("#dl-name").value.trim(),
+      addressStreet: $("#dl-street").value.trim(),
+      postalCode: $("#dl-zip").value.trim(),
+      city: $("#dl-city").value.trim(),
+      email: $("#dl-mail").value.trim() || undefined,
+    },
+    weightG: parseInt(($("#dl-weight").value||"").replace(/\D/g,""),10)||1000,
+    refNo: $("#dl-ref").value.trim() || undefined,
+  });
+  const valid=(p)=> p.recipient.name1 && p.recipient.addressStreet && p.recipient.postalCode && p.recipient.city;
+  const run=async (validate)=>{
+    const err=$("#dl-err"); const p=gather(); p.validate=!!validate;
+    if(!valid(p)){ err.textContent="Bitte Name, Straße, PLZ und Ort ausfüllen."; return; }
+    const btnC=$("#dl-check"), btnD=$("#dl-do"); btnC.disabled=true; btnD.disabled=true;
+    (validate?btnC:btnD).textContent = validate?"Prüfe …":"Erstelle …"; err.textContent=""; $("#dl-result").innerHTML="";
+    _dhlBusy=true;
+    let r; try{ r=await dhlApi("label", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(p) }); }
+    catch(e){ _dhlBusy=false; btnC.disabled=false; btnD.disabled=false; btnC.textContent="Prüfen (Test)"; btnD.textContent="Label erstellen"; err.textContent="Keine Verbindung zum Server."; return; }
+    _dhlBusy=false; btnC.disabled=false; btnD.disabled=false; btnC.textContent="Prüfen (Test)"; btnD.textContent="Label erstellen";
+    if(r.ok && r.body && r.body.validated){ $("#dl-result").innerHTML=`<div class="rounded-[12px] p-3 my-2" style="background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line))"><p class="text-[12.5px] font-semibold" style="color:var(--accent)">✓ Adresse &amp; Daten gültig — „Label erstellen" klicken.</p></div>`; return; }
+    if(r.ok && r.body && r.body.ok && r.body.labelB64){
+      const sn=r.body.shipmentNo||"";
+      try{
+        const bytes=Uint8Array.from(atob(r.body.labelB64), c=>c.charCodeAt(0));
+        const blob=new Blob([bytes], {type:"application/pdf"});
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement("a"); a.href=url; a.download="DHL-Label-"+(sn||"flipdeck")+".pdf"; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url), 15000);
+      }catch(e){}
+      if(flip){ flip.carrier="dhl"; flip.tracking=sn; try{ await DB.saveFlips(flips); }catch(e){} if(typeof renderTrackerList==="function") renderTrackerList(); }
+      const trk = (typeof trackUrl==="function" && trackUrl("dhl",sn)) ? `<a href="${attrEsc(trackUrl("dhl",sn))}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Sendung verfolgen →</a>` : "";
+      $("#dl-result").innerHTML=`<div class="rounded-[12px] p-3 my-2" style="background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line))">
+        <p class="text-[13px] font-semibold" style="color:var(--accent)">✓ Label erstellt — PDF wurde heruntergeladen.</p>
+        <p class="c-sub text-[12px] mt-1">Sendungsnummer: <span class="mono">${escapeHtml(sn)}</span>${flip?" · am Verkauf gespeichert":""}</p>
+        ${trk?`<p class="text-[12px] mt-1">${trk}</p>`:""}</div>`;
+      $("#dl-do").textContent="Fertig"; $("#dl-do").onclick=close; $("#dl-check").style.display="none";
+      showToast("✓ DHL-Label erstellt"+(sandbox?" (Sandbox)":""));
+      return;
+    }
+    // Fehler
+    const b=r.body||{};
+    const msgs=(b.messages&&b.messages.length)?(" — "+b.messages.join("; ")):"";
+    const d=b.detail?(" "+String(b.detail).slice(0,160)):"";
+    $("#dl-err").textContent =
+        b.error==="not_connected" ? "DHL ist nicht (mehr) verbunden."
+      : b.error==="bad_recipient" ? "Empfängeradresse unvollständig."
+      : b.error==="auth_failed" ? ("DHL-Zugangsdaten abgelehnt — bitte Verbindung prüfen."+d)
+      : b.error==="label_failed" ? ("DHL lehnt ab (Status "+(b.status||"?")+")"+d+msgs)
+      : b.error==="dhl_unreachable" ? ("DHL nicht erreichbar"+d)
+      : b.error==="no_label" ? "DHL lieferte kein Label zurück."
+      : ("Fehler — HTTP "+(r.status||"?")+(b.error?(" / "+b.error):"")+d+msgs);
+  };
+  $("#dl-check").addEventListener("click",()=>run(true));
+  $("#dl-do").addEventListener("click",()=>run(false));
+  setTimeout(()=>{ const el=$("#dl-name"); if(el) el.focus(); }, 50);
+}
+async function dhlInit(){
+  const btn=$("#intg-dhl"); if(!btn) return;
+  if(!btn._dhlBound){ btn.addEventListener("click", dhlBtnClick); btn._dhlBound=true; }
+  await dhlRefreshStatus();
 }
 
 function openImportModal(d){
