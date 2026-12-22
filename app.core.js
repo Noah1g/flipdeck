@@ -5361,11 +5361,16 @@ function kauflandConnect(){
     if(r.ok && r.body && r.body.connected){ close(); _kaufConnected=true; showToast("✓ Kaufland verbunden"); await kauflandRefreshStatus(); kauflandScheduleAuto(); if((_kaufCfg.mode||"review")!=="manual") kauflandAutoRun(); return; }
     doBtn.disabled=false; doBtn.textContent="Verbinden";
     const b=r.body||{};
-    err.textContent = b.error==="auth_failed" ? "Schlüssel abgelehnt — bitte Client- und Secret-Key prüfen."
-      : b.error==="invalid_keys" ? "Schlüssel unvollständig (Client 32, Secret 64 Zeichen)."
-      : b.error==="save_failed" ? ("Konnte nicht speichern — ist die Tabelle kaufland_tokens angelegt?")
-      : b.error==="kaufland_unreachable" ? "Kaufland nicht erreichbar — bitte später erneut."
-      : ("Fehler"+(b.status?(" "+b.status):"")+(b.detail?(": "+String(b.detail).slice(0,140)):""));
+    const d = b.detail ? (" · "+String(b.detail).replace(/\s+/g," ").trim().slice(0,160)) : "";
+    err.textContent =
+        b.error==="invalid_keys" ? "Schlüssel unvollständig — Client 32, Secret 64 Zeichen, ohne Leerzeichen."
+      : b.error==="auth_failed"  ? ("Schlüssel abgelehnt (401) — Kaufland erkennt die Signatur nicht. Client- & Secret-Key exakt aus dem Portal kopieren (keine Leerzeichen; Secret wird nur bei Erstellung angezeigt)."+d)
+      : b.error==="forbidden"    ? ("Zugriff verweigert (403) — Schlüssel ok, aber Kaufland gibt die API noch nicht frei. Meist ist das Shop-Onboarding (deine 9 Aufgaben) noch nicht abgeschlossen/freigeschaltet."+d)
+      : b.error==="kaufland_api" ? ("Kaufland-Fehler (HTTP "+(b.status||"?")+")"+d)
+      : b.error==="kaufland_unreachable" ? ("Kaufland nicht erreichbar"+d+" — bitte später erneut.")
+      : b.error==="save_failed"  ? ("Speichern fehlgeschlagen — ist die Tabelle kaufland_tokens in Supabase angelegt?"+d)
+      : b.error==="not_authenticated" ? "Bitte zuerst in Flipdeck einloggen und erneut versuchen."
+      : ("Unerwarteter Fehler — HTTP "+(r.status||"?")+(b.error?(" / "+b.error):"")+d);
   });
   setTimeout(()=>{ const el=$("#kf-ck"); if(el) el.focus(); }, 50);
 }

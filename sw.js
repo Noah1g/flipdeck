@@ -6,7 +6,7 @@
    - Schreibvorgänge werden NICHT abgefangen: ohne Netz schlagen sie fehl,
      statt so zu tun, als wäre gespeichert worden.
 */
-const VERSION    = "flipdeck-v167";   // v167 (App v5.26.19): Kaufland-Client — Verbinden per Schluessel-Formular (Client+Secret), Status-Karte, Verkaeufe holen + Import (gleiche smarte Logik: EK aus Historie, Bild, Signatur-Dedup), Historie-Chooser, Auto-Sync-Einstellung (kauflandcfg). Zweiter Marktplatz neben eBay
+const VERSION    = "flipdeck-v168";   // v168 (App v5.26.20): Kaufland-Verbinden — aussagekraeftige Fehlermeldungen (HTTP-Status + Kauflands eigene Meldung); Server unterscheidet 401 (Schluessel falsch) von 403 (Schluessel ok, Zugriff/Onboarding noch nicht frei). v167 war: Kaufland-Client (Formular, Import, Auto-Sync)
 const SHELL      = `${VERSION}-shell`;
 const DATA       = `${VERSION}-data`;
 const IMAGES     = `${VERSION}-img`;

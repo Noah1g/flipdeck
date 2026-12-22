@@ -31,7 +31,16 @@ module.exports = async (req, res) => {
   try { r = await kauflandFetch(clientKey, secret, "GET", "/order-units?limit=1"); }
   catch (e) { return jsonRes(res, 502, { error: "kaufland_unreachable", detail: String((e && e.message) || e) }); }
 
-  if (r.status === 401 || r.status === 403) return jsonRes(res, 401, { error: "auth_failed", status: r.status });
+  // 401 = Signatur/Schluessel falsch. 403 = Schluessel ok, aber Zugriff (noch) nicht erlaubt
+  // (haeufig: Shop-Onboarding nicht abgeschlossen). Beides mit Kauflands eigener Meldung zurueckgeben.
+  if (r.status === 401) {
+    const t = (await r.text()).slice(0, 400);
+    return jsonRes(res, 401, { error: "auth_failed", status: 401, detail: t });
+  }
+  if (r.status === 403) {
+    const t = (await r.text()).slice(0, 400);
+    return jsonRes(res, 403, { error: "forbidden", status: 403, detail: t });
+  }
   if (!r.ok) {
     const t = (await r.text()).slice(0, 400);
     return jsonRes(res, 502, { error: "kaufland_api", status: r.status, detail: t });
