@@ -1405,7 +1405,7 @@ function renderKPIs(){ const view=flips.filter(f=>inFilter(f.date));
   } }
 function flipRowHTML(f){ const profit=flipProfit(f),rev=flipRevenue(f),margin=rev>0?profit/rev*100:0,pos=profit>=0; const plat=PLATFORMS[f.platform]||PLATFORMS.ebay;
   return `<div class="thumb">${ f.img?`<img src="${attrEsc(f.img)}" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover">`:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>` }</div>
-    <div class="flex-1 min-w-0"><div class="flex items-center gap-2 mb-1"><span class="pill ${plat.pill}">${plat.label}</span><span class="c-sub text-[12px]">${fmtDate(f.date)}</span>${f.qty>1?`<span class="pill pill-mut">×${f.qty}</span>`:""}${f.returned?`<span class="pill" style="border:1px solid color-mix(in srgb,#f5a524 45%,var(--line));color:#f5a524">↩ Retoure</span>`:""}</div>
+    <div class="flex-1 min-w-0"><div class="flex items-center gap-2 mb-1"><span class="pill ${plat.pill}">${plat.label}</span><span class="c-sub text-[12px]">${fmtDate(f.date)}</span>${f.qty>1?`<span class="pill pill-mut">×${f.qty}</span>`:""}${f.returned?`<span class="pill" style="border:1px solid color-mix(in srgb,#f5a524 45%,var(--line));color:#f5a524">↩ Retoure</span>`:""}${((f.imported||f.src)&&num(f.ek)<=0&&!f.returned)?`<span class="pill" style="border:1px solid color-mix(in srgb,#f5a524 55%,var(--line));color:#f5a524" title="Kein Einkaufspreis hinterlegt — der Gewinn ist dadurch zu hoch. Verkauf antippen und EK nachtragen.">⚠ EK fehlt</span>`:""}</div>
       <p class="font-semibold text-[14.5px] leading-snug truncate"${f.returned?' style="text-decoration:line-through;opacity:.7"':''}>${escapeHtml(f.name)}</p>
       <div class="flex items-center gap-2 mt-1.5"><span class="cozy text-[23px]" style="color:${pos?'var(--accent)':'var(--danger)'}">${pos?"+":""}${eur(profit)}</span><span class="pill ${pos?'pill-accent':'pill-mut'}">${pct(margin)} Marge</span></div>
       <p class="c-sub text-[11px] mt-1 mono">EK ${eur(num(f.ek))} · VK ${eur(num(f.payout))}${f.ean?` · ${escapeHtml(f.ean)}`:""}</p></div>`; }
@@ -2190,7 +2190,7 @@ function dealCard(f){
       </div>
     </div>
     <div style="padding:14px 15px 16px">
-      <div class="flex items-center gap-2 mb-2 flex-wrap"><span class="pill ${plat.pill}">${plat.label}</span><span class="c-sub text-[11.5px]">${fmtDate(f.date)}</span>${f.qty>1?`<span class="pill pill-mut">×${f.qty}</span>`:""}${f.returned?`<span class="pill" style="border:1px solid color-mix(in srgb,#f5a524 45%,var(--line));color:#f5a524">↩ Retoure</span>`:""}</div>
+      <div class="flex items-center gap-2 mb-2 flex-wrap"><span class="pill ${plat.pill}">${plat.label}</span><span class="c-sub text-[11.5px]">${fmtDate(f.date)}</span>${f.qty>1?`<span class="pill pill-mut">×${f.qty}</span>`:""}${f.returned?`<span class="pill" style="border:1px solid color-mix(in srgb,#f5a524 45%,var(--line));color:#f5a524">↩ Retoure</span>`:""}${((f.imported||f.src)&&num(f.ek)<=0&&!f.returned)?`<span class="pill" style="border:1px solid color-mix(in srgb,#f5a524 55%,var(--line));color:#f5a524" title="Kein Einkaufspreis hinterlegt — der Gewinn ist dadurch zu hoch. Verkauf antippen und EK nachtragen.">⚠ EK fehlt</span>`:""}</div>
       <p class="font-semibold text-[14px] leading-snug truncate mb-2.5"${f.returned?' style="text-decoration:line-through;opacity:.7"':''}>${escapeHtml(f.name)}</p>
       <p class="label" style="margin-bottom:3px">Gewinn</p>
       <p class="cozy" style="font-size:30px;line-height:1;color:${pos?'var(--accent)':'var(--danger)'}">${pos?"+":""}${eur(profit)}</p>
@@ -5155,6 +5155,31 @@ function ebaySig(orderId, name, dateISO){
   orderId=String(orderId||"").trim();
   return orderId ? orderId+"|"+String(name||"").trim().toLowerCase()+"|"+ebayDayOf(dateISO) : "";
 }
+/* Netto-Auszahlung eines importierten Marktplatz-Verkaufs — rechnet GENAU wie der
+   Verkaufs-Dialog (calcSale), damit importierte und von Hand erfasste Verkäufe
+   denselben Gewinn zeigen: eBay-Fixgebühr EINMAL pro Bestellung, Kategorie-% × USt-
+   Faktor, Privat / §25a / Kleinunternehmer berücksichtigt. gross = Artikel + vom
+   Käufer gezahlter Versand (eBay erhebt die Provision auf die ganze Bestellsumme).
+   ek = Einkaufspreis pro Stück (für die §25a-Marge). Gibt payoutPer + ekVatRate so
+   zurück, dass flipProfit() exakt dasselbe liefert wie ein manueller Verkauf. */
+function importSalePayout(platform, gross, qty, ek, feePct, vatMode){
+  qty = Math.max(1, parseInt(qty)||1);
+  gross = Math.max(0, num(gross));
+  const V = vatF();                                     // Kleinunternehmer: Gebühr inkl. 19 % USt
+  const priv = (acctType==="privat");                   // Privatverkäufer: eBay innerdeutsch gebührenfrei
+  const marginMode = (!kuMode && vatMode==="margin");   // §25a Differenzbesteuerung
+  const ustRate = kuMode ? 0 : (num(defaultUstRate)||0);
+  const vkPer = gross/qty;
+  let vkNetPer, outVatPer;
+  if(marginMode){ vkNetPer = vkPer; outVatPer = Math.max(0, vkPer - num(ek)) * 19/119; }   // USt nur auf die Marge
+  else { vkNetPer = ustRate ? vkPer/(1+ustRate/100) : vkPer; outVatPer = 0; }               // Ausgangs-USt herausgerechnet
+  let feeTotal;
+  if(priv)                        feeTotal = 0;                                              // innerdeutsch 0 € (Ausland-5 % nicht ableitbar)
+  else if(platform==="kaufland")  feeTotal = vkNetPer*qty*num(feePct)/100*V;                 // Provision, keine Fixgebühr je Bestellung
+  else                            feeTotal = transFee(vkNetPer) + vkNetPer*qty*num(feePct)/100*V;   // eBay gewerblich: Fixgebühr EINMAL + Provision
+  const payoutPer = (vkNetPer*qty - feeTotal - outVatPer*qty)/qty;
+  return { payoutPer: ebayRound2(Math.max(0, payoutPer)), ekVatRate: ekVatRate({ vatMode: vatMode||"normal" }) };
+}
 function ebayMapSales(sales){
   const have=new Set(flips.filter(f=>f.ebayLineItemId).map(f=>f.ebayLineItemId));
   const haveSig=new Set(flips.filter(f=>f.src==="ebay"||f.ebayLineItemId).map(f=>ebaySig(f.ebayOrderId,f.name,f.date)).filter(Boolean));
@@ -5177,12 +5202,14 @@ function ebayMapSales(sales){
     const ek = inv ? num(inv.ek) : (prev ? num(prev.ek) : 0);
     const feePct = (inv && num(inv.catPct)>0) ? num(inv.catPct) : EBAY_EST_FEE_PCT;
     const img = s.image || (inv && inv.img) || (prev && prev.img) || null;
-    const netTotal=Math.max(0, gross - gross*feePct/100);
+    const vatMode = inv ? vatModeOf(inv) : "normal";
+    const calc = importSalePayout("ebay", gross, qty, ek, feePct, vatMode);
+    const shipEst = inv ? num(inv.ship) : (prev ? num(prev.ship) : shipDef());   // dein Porto: Schätzung aus Bestand/Historie/Standard — echtes Porto trägt das DHL-Label nach
     const dk=(s.title||"").trim().toLowerCase()+"|"+ebayDayOf(s.date);
     let likelyDup=false;
     if(manualBag.get(dk)>0){ likelyDup=true; manualBag.set(dk, manualBag.get(dk)-1); }
     items.push({ name:s.title||"eBay-Verkauf", ean:(s.sku||"").trim(), qty,
-      payout:ebayRound2(netTotal/qty), ek, ship:0, platform:"ebay", img,
+      payout:calc.payoutPer, ek, ekVatRate:calc.ekVatRate, ship:shipEst, platform:"ebay", img,
       date:s.date?String(s.date).slice(0,10):null, canceled:!!s.canceled,
       matchedEk:!!(inv||prev), likelyDup,
       ebayOrderId:s.ebayOrderId||"", ebayLineItemId:s.ebayLineItemId||"", feePct,
@@ -5257,7 +5284,7 @@ function ebayOpenImportModal(sales){
   const stockBadge=x=> x.canceled ? '<span class="c-sub" style="font-size:10.5px;opacity:.75">Storno · kein Abzug</span>'
     : x.invId ? `<span style="font-size:10.5px;color:var(--accent);font-weight:600">● Bestand −${x.qty}</span>`
     : '<span class="c-sub" style="font-size:10.5px;opacity:.75">○ nicht im Bestand</span>';
-  const rowHTML=(x,idx)=>{ const p=(x.payout-x.ek-x.ship)*x.qty, pp=p>=0;
+  const rowHTML=(x,idx)=>{ const p=(x.payout-(x.ek/(1+(x.ekVatRate||0)/100))-x.ship)*x.qty, pp=p>=0;
     const link=(!x.canceled && inventory.length)
       ? `<div style="padding:0 2px 7px 39px"><select class="eb-link" data-idx="${idx}" style="width:100%;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--cell);color:inherit;font-size:11.5px;padding:0 8px;cursor:pointer">${invOptions(x.invId||"")}</select></div>`
       : '';
@@ -5285,7 +5312,7 @@ function ebayOpenImportModal(sales){
       <p class="label mb-1 mt-3">Vorschau</p>
       <div style="background:var(--cell-2);border:1px solid var(--line);border-radius:12px;padding:2px 12px 8px">${prev}</div>${more}
       ${dupNote}
-      <p class="c-sub text-[11px] leading-relaxed mt-2.5">EK aus Bestand/Historie übernommen bei <b>${matched}/${list.length}</b>. <span id="eb-stocksum" style="color:var(--accent)">${list.filter(x=>x.invId&&!x.canceled).length} von ${list.filter(x=>!x.canceled).length} werden vom Bestand abgezogen</span> — nicht erkannte oben zuordnen (wird beim nächsten Mal automatisch erkannt). „Auszahlung" = Preis minus geschätzte Gebühr.</p>
+      <p class="c-sub text-[11px] leading-relaxed mt-2.5">EK aus Bestand/Historie übernommen bei <b>${matched}/${list.length}</b>. <span id="eb-stocksum" style="color:var(--accent)">${list.filter(x=>x.invId&&!x.canceled).length} von ${list.filter(x=>!x.canceled).length} werden vom Bestand abgezogen</span> — nicht erkannte oben zuordnen (wird beim nächsten Mal automatisch erkannt). „Auszahlung“ = Preis minus Gebühr (inkl. Fixgebühr/USt wie im Rechner). Dein <b>Versand</b> ist eine Schätzung (Standard/Bestand) — das echte Porto trägt das DHL-Label automatisch nach.</p>
       <div class="grid grid-cols-2 gap-3 mt-4"><button id="eb-cancel" class="btn-ghost">Abbrechen</button><button id="eb-do" class="btn-accent"${list.length?"":" disabled"}>${list.length} importieren</button></div>
     </div></div>`;
     const close=()=>{ $("#modal-root").innerHTML=""; };
@@ -5307,7 +5334,7 @@ function ebayOpenImportModal(sales){
       if(!sel.length){ showToast("Nichts zu importieren"); return; }
       const base=Date.now();
       const newFlips=sel.map((x,i)=>({ id:"f"+base+"_"+i, name:x.name, ean:x.ean||"", qty:x.qty,
-        ek:x.ek, payout:x.payout, ship:x.ship,
+        ek:x.ek, ekVatRate:x.ekVatRate||0, payout:x.payout, ship:x.ship,
         date:x.date?new Date(x.date+"T12:00:00").toISOString():new Date().toISOString(),
         img:x.img||null, platform:x.platform, imported:true, src:"ebay",
         ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled,
@@ -5353,7 +5380,7 @@ async function ebayAutoImport(sales){
   if(!fresh.length) return 0;
   const base=Date.now();
   const newFlips=fresh.map((x,i)=>({ id:"f"+base+"_"+i, name:x.name, ean:x.ean||"", qty:x.qty,
-    ek:x.ek, payout:x.payout, ship:x.ship,
+    ek:x.ek, ekVatRate:x.ekVatRate||0, payout:x.payout, ship:x.ship,
     date:x.date?new Date(x.date+"T12:00:00").toISOString():new Date().toISOString(),
     img:x.img||null, platform:x.platform, imported:true, src:"ebay",
     ebayOrderId:x.ebayOrderId, ebayLineItemId:x.ebayLineItemId, returned:!!x.canceled,
@@ -5479,12 +5506,14 @@ function kauflandMapSales(sales){
     const ek = inv ? num(inv.ek) : (prev ? num(prev.ek) : 0);
     const feePct = (inv && num(inv.catPct)>0) ? num(inv.catPct) : KAUF_EST_FEE_PCT;
     const img = s.image || (inv && inv.img) || (prev && prev.img) || null;
-    const netTotal=Math.max(0, gross - gross*feePct/100);
+    const vatMode = inv ? vatModeOf(inv) : "normal";
+    const calc = importSalePayout("kaufland", gross, qty, ek, feePct, vatMode);
+    const shipEst = inv ? num(inv.ship) : (prev ? num(prev.ship) : shipDef());   // dein Porto: Schätzung — echtes Porto trägt das DHL-Label nach
     const dk=(s.title||"").trim().toLowerCase()+"|"+ebayDayOf(s.date);
     let likelyDup=false;
     if(manualBag.get(dk)>0){ likelyDup=true; manualBag.set(dk, manualBag.get(dk)-1); }
     items.push({ name:s.title||"Kaufland-Verkauf", ean:(s.sku||"").trim(), qty,
-      payout:ebayRound2(netTotal/qty), ek, ship:0, platform:"kaufland", img,
+      payout:calc.payoutPer, ek, ekVatRate:calc.ekVatRate, ship:shipEst, platform:"kaufland", img,
       date:s.date?String(s.date).slice(0,10):null, canceled:!!s.canceled,
       matchedEk:!!(inv||prev), likelyDup,
       kauflandOrderId:s.kauflandOrderId||"", kauflandUnitId:s.kauflandUnitId||"", feePct });
@@ -5498,7 +5527,7 @@ function kauflandOpenImportModal(sales){
   const thumb=x=> x.img
     ? `<img src="${escapeHtml(x.img)}" style="width:30px;height:30px;border-radius:7px;object-fit:cover;flex:0 0 auto;background:#fff" loading="lazy" referrerpolicy="no-referrer">`
     : `<span style="width:30px;height:30px;border-radius:7px;flex:0 0 auto;background:var(--cell-2);display:inline-flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>`;
-  const rowHTML=x=>{ const p=(x.payout-x.ek-x.ship)*x.qty, pp=p>=0;
+  const rowHTML=x=>{ const p=(x.payout-(x.ek/(1+(x.ekVatRate||0)/100))-x.ship)*x.qty, pp=p>=0;
     return `<div style="display:flex;align-items:center;gap:9px;padding:7px 2px;border-top:1px solid var(--line)">${thumb(x)}
       <span style="flex:1;min-width:0" class="truncate text-[13px]">${escapeHtml(x.name)}${x.canceled?' <span class="c-danger">· Storno</span>':''}${x.ek>0?'':' <span class="c-sub" style="font-size:10.5px">· EK fehlt</span>'}</span>
       <span class="c-sub text-[11.5px]">${x.qty}×</span>
@@ -5519,7 +5548,7 @@ function kauflandOpenImportModal(sales){
       <p class="label mb-1 mt-3">Vorschau</p>
       <div style="background:var(--cell-2);border:1px solid var(--line);border-radius:12px;padding:2px 12px 8px">${prev}</div>${more}
       ${dupNote}
-      <p class="c-sub text-[11px] leading-relaxed mt-2.5">EK aus Bestand/Historie übernommen bei <b>${matched}/${list.length}</b>. Produktbild vom Inserat, wo verfügbar. Versand 0 € vorbelegt. „Auszahlung“ = Verkaufspreis minus geschätzte Gebühr.</p>
+      <p class="c-sub text-[11px] leading-relaxed mt-2.5">EK aus Bestand/Historie übernommen bei <b>${matched}/${list.length}</b>. Produktbild vom Inserat, wo verfügbar. „Auszahlung“ = Verkaufspreis minus Gebühr (inkl. USt wie im Rechner). Dein <b>Versand</b> ist eine Schätzung (Standard/Bestand) — echtes Porto trägt das DHL-Label nach.</p>
       <div class="grid grid-cols-2 gap-3 mt-4"><button id="kfi-cancel" class="btn-ghost">Abbrechen</button><button id="kfi-do" class="btn-accent"${list.length?"":" disabled"}>${list.length} importieren</button></div>
     </div></div>`;
     const close=()=>{ $("#modal-root").innerHTML=""; };
@@ -5530,7 +5559,7 @@ function kauflandOpenImportModal(sales){
       if(!sel.length){ showToast("Nichts zu importieren"); return; }
       const base=Date.now();
       const newFlips=sel.map((x,i)=>({ id:"f"+base+"_k"+i, name:x.name, ean:x.ean||"", qty:x.qty,
-        ek:x.ek, payout:x.payout, ship:x.ship,
+        ek:x.ek, ekVatRate:x.ekVatRate||0, payout:x.payout, ship:x.ship,
         date:x.date?new Date(x.date+"T12:00:00").toISOString():new Date().toISOString(),
         img:x.img||null, platform:x.platform, imported:true, src:"kaufland",
         kauflandOrderId:x.kauflandOrderId, kauflandUnitId:x.kauflandUnitId, returned:!!x.canceled }));
@@ -5561,7 +5590,7 @@ async function kauflandAutoImport(sales){
   if(!fresh.length) return 0;
   const base=Date.now();
   const newFlips=fresh.map((x,i)=>({ id:"f"+base+"_k"+i, name:x.name, ean:x.ean||"", qty:x.qty,
-    ek:x.ek, payout:x.payout, ship:x.ship,
+    ek:x.ek, ekVatRate:x.ekVatRate||0, payout:x.payout, ship:x.ship,
     date:x.date?new Date(x.date+"T12:00:00").toISOString():new Date().toISOString(),
     img:x.img||null, platform:x.platform, imported:true, src:"kaufland",
     kauflandOrderId:x.kauflandOrderId, kauflandUnitId:x.kauflandUnitId, returned:!!x.canceled }));
@@ -5914,6 +5943,9 @@ function dhlLabelModal(flip){
   const ic="width:100%;height:40px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:var(--cell);color:inherit;font-size:14px;font-family:inherit;box-sizing:border-box";
   const sandbox = _dhlEnv!=="production";
   const refPrefill = flip ? String(flip.ebayOrderId||flip.kauflandOrderId||"").trim() : "";
+  // Porto-Vorbelegung: aktuelles Porto des Verkaufs (gesamt) · sonst Standard-Versand
+  const _portoPre = flip ? (num(flip.ship)>0 ? num(flip.ship)*(flip.qty||1) : shipDef()) : shipDef();
+  const portoVal = _portoPre>0 ? String(ebayRound2(_portoPre)).replace(".",",") : "";
   $("#modal-root").innerHTML=`<div class="overlay" id="ov"><div class="modal" style="max-width:480px;max-height:92vh;overflow:auto">
     <div class="flex items-start justify-between gap-3 mb-1"><div><p class="font-bold text-[18px]">DHL-Versandlabel</p>
       <p class="c-sub text-[12.5px] mt-0.5">${flip?("Für: "+escapeHtml(flip.name)):"Empfängeradresse eingeben"} · Produkt DHL Paket (national).${(flip&&flip.shipTo)?' <span style="color:var(--accent)">· Adresse aus Bestellung übernommen</span>':''}${sandbox?' <b style="color:#f5a524">Testmodus – kein echtes Label.</b>':''}</p></div>
@@ -5932,6 +5964,8 @@ function dhlLabelModal(flip){
       <div><p class="label mb-1">Gewicht (g)</p><input id="dl-weight" type="text" inputmode="numeric" autocomplete="off" value="1000" style="${ic}"></div>
       <div><p class="label mb-1">Referenz <span class="c-sub">(opt.)</span></p><input id="dl-ref" type="text" autocomplete="off" value="${attrEsc(refPrefill)}" style="${ic}"></div>
     </div>
+    ${flip?`<p class="label mb-1 mt-3">Porto € <span class="c-sub">(deine DHL-Kosten — wird im Verkauf gespeichert, damit der Gewinn stimmt)</span></p>
+    <input id="dl-porto" type="text" inputmode="decimal" autocomplete="off" value="${attrEsc(portoVal)}" placeholder="z. B. 6,19" style="${ic}">`:""}
     <p id="dl-err" class="text-[12px]" style="color:var(--danger);min-height:15px;margin-top:10px"></p>
     <div id="dl-result"></div>
     <div class="grid grid-cols-2 gap-3 mt-2"><button id="dl-check" class="btn-ghost">Prüfen (Test)</button><button id="dl-do" class="btn-accent">Label erstellen</button></div>
@@ -5978,11 +6012,19 @@ function dhlLabelModal(flip){
         const a=document.createElement("a"); a.href=url; a.download="DHL-Label-"+(sn||"flipdeck")+".pdf"; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(()=>URL.revokeObjectURL(url), 15000);
       }catch(e){}
-      if(flip){ flip.carrier="dhl"; flip.tracking=sn; try{ await DB.saveFlips(flips); }catch(e){} if(typeof renderTrackerList==="function") renderTrackerList(); }
+      let portoSaved=0;
+      if(flip){ flip.carrier="dhl"; flip.tracking=sn;
+        const _porto=$("#dl-porto")?num($("#dl-porto").value):0;
+        if(_porto>0){ flip.ship=ebayRound2(_porto/(flip.qty||1)); portoSaved=_porto; }   // echtes Porto in den Verkauf (pro Stück) -> Gewinn stimmt
+        try{ await DB.saveFlips(flips); }catch(e){}
+        if(typeof renderTrackerList==="function") renderTrackerList();
+        if(typeof renderDashboard==="function") renderDashboard();
+        if(typeof renderReport==="function") renderReport();
+      }
       const trk = (typeof trackUrl==="function" && trackUrl("dhl",sn)) ? `<a href="${attrEsc(trackUrl("dhl",sn))}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Sendung verfolgen →</a>` : "";
       $("#dl-result").innerHTML=`<div class="rounded-[12px] p-3 my-2" style="background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line))">
         <p class="text-[13px] font-semibold" style="color:var(--accent)">✓ Label erstellt — PDF wurde heruntergeladen.</p>
-        <p class="c-sub text-[12px] mt-1">Sendungsnummer: <span class="mono">${escapeHtml(sn)}</span>${flip?" · am Verkauf gespeichert":""}</p>
+        <p class="c-sub text-[12px] mt-1">Sendungsnummer: <span class="mono">${escapeHtml(sn)}</span>${flip?(portoSaved>0?` · Porto ${eur(portoSaved)} am Verkauf gespeichert`:" · am Verkauf gespeichert"):""}</p>
         ${trk?`<p class="text-[12px] mt-1">${trk}</p>`:""}</div>`;
       $("#dl-do").textContent="Fertig"; $("#dl-do").onclick=close; $("#dl-check").style.display="none";
       showToast("✓ DHL-Label erstellt"+(sandbox?" (Sandbox)":""));
